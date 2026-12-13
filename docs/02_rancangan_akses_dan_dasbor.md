@@ -47,7 +47,7 @@ Akun dan peran       : petugas.testing (Petugas Operasional)
 Tindakan terlarang   : memanggil database.batalkan_transaksi untuk transaksi aktif
 Hasil diharapkan     : PermissionError; status transaksi dan stok tidak berubah
 Data yang tetap sama : status tetap DIPINJAM/TERLAMBAT; stok_tersedia tetap sama
-Bukti otomatis       : tests/test_auth.py::test_cancellation_reverses_stock_and_is_audited
+Bukti otomatis       : test_keamanan.py::AuthenticationTests::test_cancellation_reverses_stock_and_is_audited
 ```
 
 **Akses P2 — Pimpinan mencoba mengubah data master**
@@ -57,7 +57,7 @@ Akun dan peran       : pimpinan.testing (Pimpinan)
 Tindakan terlarang   : UPDATE buku melalui database.x
 Hasil diharapkan     : PermissionError sebelum perubahan dilakukan
 Data yang tetap sama : stok_tersedia buku sama dengan nilai sebelum tindakan
-Bukti otomatis       : tests/test_auth.py::test_cancellation_reverses_stock_and_is_audited
+Bukti otomatis       : test_keamanan.py::AuthenticationTests::test_cancellation_reverses_stock_and_is_audited
 ```
 
 ## 4. Empat pertanyaan uji dasbor
@@ -122,8 +122,8 @@ ditelusuri; untuk merekonsiliasi KPI periode, keluarkan baris berstatus
 “Peminjaman nonbatal”. Jumlah per status nonbatal harus sama dengan batang
 grafik dan kartu pengembalian; jumlah `total_denda` nonbatal harus sama dengan
 kartu denda. Logika ringkasan dan CSV diuji pada
-`tests/test_laporan.py::test_summary_excludes_cancelled_but_csv_retains_audit_row`;
-bukti unduhan dari UI masih perlu dilengkapi.
+`test_laporan.py::ReportTests::test_summary_excludes_cancelled_but_csv_retains_audit_row`.
+Screenshot dan bukti unduhan CSV dari UI belum disertakan dalam repository.
 
 Semua baris seed menggunakan identitas peminjam simulasi. Jangan mengisi
 repositori atau deployment dengan data pemustaka nyata.

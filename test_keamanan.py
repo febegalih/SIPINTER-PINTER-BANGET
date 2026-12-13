@@ -8,7 +8,7 @@ import database as db
 from streamlit.testing.v1 import AppTest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 APP_PATH = ROOT / "app.py"
 LIBRARY_TABLES = ("buku", "peminjam", "transaksi", "pengaturan")
 
@@ -52,6 +52,19 @@ class AuthenticationTests(unittest.TestCase):
 
         book = db.q("SELECT * FROM buku LIMIT 1")[0]
         self.assertEqual(book["id"], book["id_buku"])
+
+    def test_legacy_id_alias_follows_first_table_in_join(self):
+        book_first = db.q(
+            """SELECT b.*, pn.* FROM buku b
+               JOIN penulis pn ON pn.id_penulis=b.id_penulis LIMIT 1"""
+        )[0]
+        author_first = db.q(
+            """SELECT pn.*, b.* FROM penulis pn
+               JOIN buku b ON b.id_penulis=pn.id_penulis LIMIT 1"""
+        )[0]
+
+        self.assertEqual(book_first["id"], book_first["id_buku"])
+        self.assertEqual(author_first["id"], author_first["id_penulis"])
 
     def test_legacy_generic_primary_keys_are_renamed_without_losing_data(self):
         conn = sqlite3.connect(self.test_db_path)

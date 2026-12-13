@@ -1,9 +1,11 @@
 # ERD dan Kamus Data SIPINTER
 
 ERD ini mengikuti definisi tabel pada `SKEMA` di `database.py`. Diagram dapat
-dirender langsung oleh GitHub karena menggunakan Mermaid. Setiap PK integer
-memakai nama khusus sesuai tabel, sedangkan FK memakai nama tabel induknya.
-Skema berisi 14 tabel dan 8 foreign key yang dideklarasikan SQLite.
+dirender langsung oleh GitHub karena menggunakan Mermaid. Sumber Draw.io
+editable tersedia di [`erd/erd-sipinter.drawio`](erd/erd-sipinter.drawio);
+PNG tidak disertakan. Setiap PK integer memakai nama khusus sesuai tabel,
+sedangkan FK memakai nama tabel induknya. Skema berisi 14 tabel dan 8 foreign
+key yang dideklarasikan SQLite.
 
 ```mermaid
 erDiagram

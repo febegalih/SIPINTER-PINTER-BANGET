@@ -138,7 +138,7 @@ class RowCompat:
         self._values = values
         self._indices = {name: index for index, name in enumerate(self._keys)}
         self._id_column = next(
-            (name for name in PRIMARY_KEY_COLUMNS.values() if name in self._indices),
+            (name for name in self._keys if name in PRIMARY_KEY_COLUMNS.values()),
             None,
         )
 

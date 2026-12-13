@@ -52,8 +52,10 @@ Rincian matriks akses ada di
 | [docs/03_hasil_pengujian.md](docs/03_hasil_pengujian.md) | 23 skenario black-box dengan status bukti otomatis/manual dan hasil pytest. |
 | [docs/04_panduan_pengguna.md](docs/04_panduan_pengguna.md) | Langkah penggunaan per peran dan akun demo. |
 
-Diagram ERD berada dalam bentuk Mermaid di Markdown agar dapat dibaca/render
-langsung di GitHub; gambar PNG tidak disertakan.
+Diagram ERD tersedia sebagai Mermaid dan file Draw.io yang dapat diedit pada
+[`docs/erd/`](docs/erd/). PNG tidak disertakan. Folder
+[`docs/screenshot/`](docs/screenshot/) disiapkan untuk screenshot panduan dan
+uji yang akan ditambahkan kemudian.
 
 ## Struktur repository
 
@@ -63,17 +65,23 @@ database.py            Skema SQLite, autentikasi, otorisasi, transaksi, seed mas
 master_data.py         Katalog dan identitas anggota simulasi
 laporan.py             Ringkasan KPI, pembanding kalender, dan ekspor CSV
 seed_simulasi.py       Inisialisasi akun demo dan transaksi simulasi
-cek_skema.py           Mencetak kolom dan foreign key dari database lokal
-coba_laporan.py        Merekonsiliasi KPI periode dengan baris ekspor CSV
 requirements.txt       Dependency aplikasi untuk deployment/lokal
 requirements-uji.txt   Dependency aplikasi ditambah pytest
-tests/
-  test_auth.py         Tes login, sandi, sesi, izin, pembatalan, seed, dan UI
-  test_laporan.py      Tes pembanding kalender, pembagian nol, KPI, dan CSV
-docs/                  ERD, rancangan akses/dasbor, hasil pengujian, panduan
-assets/                Logo dan stylesheet
+test_keamanan.py       Tes autentikasi, sesi, izin, migrasi skema, seed, dan UI
+test_laporan.py        Tes pembanding kalender, KPI, dan ekspor CSV
+docs/                  Empat dokumen UAS, ERD Draw.io, dan folder screenshot kosong
+  erd/erd-sipinter.drawio
+  screenshot/panduan/   Disiapkan untuk screenshot panduan (PNG tidak disertakan)
+  screenshot/uji/       Disiapkan untuk screenshot pengujian (PNG tidak disertakan)
+assets/                Logo dan stylesheet yang dipakai langsung oleh aplikasi
 .gitignore             Mengecualikan database, rahasia, virtualenv, dan cache lokal
 ```
+
+File pendukung `master_data.py`, `seed_simulasi.py`, dan folder `assets/`
+dipertahankan karena aplikasi SIPINTER menggunakannya saat berjalan. File
+contoh khusus sistem Persediaan ATK seperti `data_awal.py`, `isi_contoh.py`,
+dan modul KPI owner tidak ditambahkan karena alur dan skema tersebut berbeda
+dari SIPINTER.
 
 ## Menjalankan di komputer sendiri
 
@@ -100,10 +108,11 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Tes menggunakan SQLite sementara. Untuk melihat kolom/FK database yang sedang
-dipakai, jalankan `python cek_skema.py`. Untuk membandingkan ringkasan KPI
-periode dengan CSV gunakan `python coba_laporan.py --mulai 2026-12-01
---selesai 2026-12-31`.
+Tes menggunakan SQLite sementara. ERD, nama kolom, dan relasi foreign key
+database dirangkum pada `docs/01_erd_dan_kamus_data.md`. Untuk mencocokkan
+ringkasan KPI dengan CSV, gunakan periode yang sama pada menu Dasbor Keputusan
+dan Laporan; aturan rekonsiliasinya ada di
+`docs/02_rancangan_akses_dan_dasbor.md`.
 
 ## Database kosong dan data simulasi
 
@@ -149,7 +158,7 @@ deployment lulus sebelum benar-benar diuji.
 
 ## Status kelengkapan
 
-Uji otomatis terakhir: **17 passed**. Dokumen menandai skenario yang perlu
+Uji otomatis terakhir: **20 passed**. Dokumen menandai skenario yang perlu
 verifikasi manual, screenshot, dan pemeriksaan URL live sebagai belum
 terverifikasi. Kelompok juga perlu mencocokkan catatan evaluasi UTS dengan
 dosen sebelum pengumpulan final.

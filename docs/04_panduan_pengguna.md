@@ -171,8 +171,7 @@ atau data pribadi nyata ke screenshot maupun repository publik.
 
 ## 8. Tangkapan layar
 
-Belum ada tangkapan layar verifikasi yang disediakan. Sebelum pengumpulan,
-tambahkan screenshot simulasi ke folder `screenshot/`, setidaknya untuk:
-login/akun demo, Petugas mencatat transaksi, Kepala membatalkan transaksi
-dengan alasan dan jejaknya, serta Dasbor Pimpinan dan unduhan CSV. Jangan
-menampilkan sandi akun atau data nyata.
+Screenshot dapat mendokumentasikan tampilan lokal, tetapi bukan bukti bahwa
+URL live sudah diuji. PNG tidak disertakan; folder `screenshot/panduan/` dan
+`screenshot/uji/` disiapkan untuk bukti visual yang ditambahkan kemudian.
+Gunakan data simulasi dan jangan tampilkan kredensial atau data nyata.
