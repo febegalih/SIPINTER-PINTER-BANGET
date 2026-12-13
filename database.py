@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS pengguna (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL COLLATE NOCASE UNIQUE,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin','kepala','petugas')),
+    role TEXT NOT NULL CHECK (role IN ('kepala','petugas','pimpinan')),
     aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0,1)),
     dibuat_pada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS sesi_pengguna (
@@ -128,7 +128,7 @@ def inisialisasi():
     try:
         conn.executescript(SKEMA)
         _migrasi_pengguna_aktif(conn)
-        _migrasi_role_kepala(conn)
+        _migrasi_role_pengguna(conn)
         _migrasi_transaksi_audit(conn)
         _reset_autentikasi_lama(conn)
         _migrasi_indeks_isbn(conn)
@@ -155,11 +155,11 @@ def _migrasi_pengguna_aktif(conn):
         )
 
 
-def _migrasi_role_kepala(conn):
+def _migrasi_role_pengguna(conn):
     definisi = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='pengguna'"
     ).fetchone()
-    if not definisi or "'kepala'" in (definisi["sql"] or ""):
+    if not definisi or "'pimpinan'" in (definisi["sql"] or ""):
         return
     conn.commit()
     conn.execute("PRAGMA foreign_keys=OFF")
@@ -170,14 +170,16 @@ def _migrasi_role_kepala(conn):
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL COLLATE NOCASE UNIQUE,
                 password_hash TEXT NOT NULL,
-                role TEXT NOT NULL CHECK (role IN ('admin','kepala','petugas')),
+                role TEXT NOT NULL CHECK (role IN ('kepala','petugas','pimpinan')),
                 aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0,1)),
                 dibuat_pada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"""
         )
         conn.execute(
             """INSERT INTO pengguna_baru
                (id,username,password_hash,role,aktif,dibuat_pada)
-               SELECT id,username,password_hash,role,aktif,dibuat_pada
+               SELECT id,username,password_hash,
+                      CASE WHEN role='admin' THEN 'kepala' ELSE role END,
+                      aktif,dibuat_pada
                FROM pengguna"""
         )
         conn.execute("DROP TABLE pengguna")
@@ -290,7 +292,7 @@ def kode_kategori_baru(nama):
     return _kode_kategori_dari_nama(nama, set(KATEGORI_BUKU.values()))
 
 
-def tambah_kategori_buku(nama):
+def tambah_kategori_buku(nama, actor=None):
     nama = nama.strip()
     if not nama:
         raise ValueError("Nama kategori wajib diisi.")
@@ -298,16 +300,18 @@ def tambah_kategori_buku(nama):
     return x(
         "INSERT INTO kategori_buku (nama_kategori,kode) VALUES (?,?)",
         (nama, kode),
+        actor=actor,
     )
 
 
-def ubah_kategori_buku(id_kategori, nama):
+def ubah_kategori_buku(id_kategori, nama, actor=None):
     nama = nama.strip()
     if not nama:
         raise ValueError("Nama kategori wajib diisi.")
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
+        _pastikan_peran(conn, actor, ("kepala",))
         kategori = conn.execute(
             "SELECT nama_kategori FROM kategori_buku WHERE id=?", (id_kategori,)
         ).fetchone()
@@ -548,39 +552,51 @@ def _catat_jejak_audit_conn(
     )
 
 
-def _pastikan_admin(conn, actor):
+def _pastikan_pengawas(conn, actor):
     if not isinstance(actor, dict):
-        raise PermissionError("Admin yang melakukan tindakan tidak diketahui.")
+        raise PermissionError("Pengawas yang melakukan tindakan tidak diketahui.")
     pelaku = conn.execute(
         "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
         (actor.get("id"),),
     ).fetchone()
-    if not pelaku or pelaku["role"] != "admin" or not pelaku["aktif"]:
-        raise PermissionError("Hanya admin aktif yang dapat mengelola akun pengguna.")
+    if not pelaku or pelaku["role"] != "kepala" or not pelaku["aktif"]:
+        raise PermissionError("Hanya Kepala Perpustakaan aktif yang dapat melakukan tindakan ini.")
     return pelaku
 
 
-def _buat_pengguna(username, password, role, admin_awal=False, actor=None):
+def _pastikan_peran(conn, actor, roles):
+    if not isinstance(actor, dict):
+        raise PermissionError("Pengguna yang melakukan tindakan tidak diketahui.")
+    pelaku = conn.execute(
+        "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
+        (actor.get("id"),),
+    ).fetchone()
+    if not pelaku or not pelaku["aktif"] or pelaku["role"] not in roles:
+        raise PermissionError("Peran pengguna tidak diizinkan untuk tindakan ini.")
+    return pelaku
+
+
+def _buat_pengguna(username, password, role, kepala_awal=False, actor=None):
     username = _validasi_username(username)
     password_hash = hash_password(password)
-    if role not in ("admin", "kepala", "petugas"):
+    if role not in ("kepala", "petugas", "pimpinan"):
         raise ValueError("Peran pengguna tidak valid.")
 
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        if admin_awal and conn.execute(
+        if kepala_awal and conn.execute(
             "SELECT 1 FROM pengguna LIMIT 1"
         ).fetchone():
-            raise ValueError("Admin awal sudah dibuat. Silakan masuk dengan akun yang ada.")
-        if not admin_awal:
-            pelaku = _pastikan_admin(conn, actor)
+            raise ValueError("Akun Kepala awal sudah dibuat. Silakan masuk dengan akun yang ada.")
+        if not kepala_awal:
+            pelaku = _pastikan_pengawas(conn, actor)
         cur = conn.execute(
             """INSERT INTO pengguna (username,password_hash,role)
                VALUES (?,?,?)""",
             (username, password_hash, role),
         )
-        if admin_awal:
+        if kepala_awal:
             pelaku_id, pelaku_username = cur.lastrowid, username
         else:
             pelaku_id, pelaku_username = pelaku["id"], pelaku["username"]
@@ -602,8 +618,11 @@ def _buat_pengguna(username, password, role, admin_awal=False, actor=None):
         conn.close()
 
 
-def buat_admin_awal(username, password):
-    return _buat_pengguna(username, password, "admin", admin_awal=True)
+def buat_kepala_awal(username, password):
+    return _buat_pengguna(username, password, "kepala", kepala_awal=True)
+
+
+buat_admin_awal = buat_kepala_awal
 
 
 def buat_pengguna(username, password, role, actor=None):
@@ -807,7 +826,7 @@ def reset_password_pengguna(id_pengguna, password_baru, actor):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_admin(conn, actor)
+        pelaku = _pastikan_pengawas(conn, actor)
         target = conn.execute(
             "SELECT id,username FROM pengguna WHERE id=?", (id_pengguna,)
         ).fetchone()
@@ -825,7 +844,7 @@ def reset_password_pengguna(id_pengguna, password_baru, actor):
             "RESET_PASSWORD",
             "pengguna",
             id_pengguna,
-            f"Password akun {target['username']} direset oleh admin.",
+            f"Password akun {target['username']} direset oleh Kepala Perpustakaan.",
         )
         conn.commit()
         return True
@@ -842,7 +861,7 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_admin(conn, actor)
+        pelaku = _pastikan_pengawas(conn, actor)
         target = conn.execute(
             "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
             (id_pengguna,),
@@ -850,13 +869,13 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
         if not target:
             raise ValueError("Pengguna tidak ditemukan.")
         if pelaku["id"] == id_pengguna and not aktif:
-            raise ValueError("Admin tidak dapat menonaktifkan akun sendiri.")
-        if target["role"] == "admin" and target["aktif"] and not aktif:
-            admin_aktif = conn.execute(
-                "SELECT COUNT(*) FROM pengguna WHERE role='admin' AND aktif=1"
+            raise ValueError("Akun yang sedang digunakan tidak dapat dinonaktifkan sendiri.")
+        if target["role"] == "kepala" and target["aktif"] and not aktif:
+            kepala_aktif = conn.execute(
+                "SELECT COUNT(*) FROM pengguna WHERE role='kepala' AND aktif=1"
             ).fetchone()[0]
-            if admin_aktif <= 1:
-                raise ValueError("Admin aktif terakhir tidak dapat dinonaktifkan.")
+            if kepala_aktif <= 1:
+                raise ValueError("Kepala Perpustakaan aktif terakhir tidak dapat dinonaktifkan.")
         conn.execute(
             "UPDATE pengguna SET aktif=? WHERE id=?", (int(aktif), id_pengguna)
         )
@@ -883,20 +902,26 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
 
 
 def catat_jejak_audit(id_pengguna, username, aksi, entitas, id_entitas=None, rincian=""):
-    return x(
-        """INSERT INTO jejak_audit
-           (id_pengguna,username,aksi,entitas,id_entitas,rincian,dibuat_pada)
-           VALUES (?,?,?,?,?,?,?)""",
-        (
-            id_pengguna,
-            username or "sistem",
-            aksi,
-            entitas,
-            id_entitas,
-            rincian,
-            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        ),
-    )
+    conn = koneksi()
+    try:
+        cur = conn.execute(
+            """INSERT INTO jejak_audit
+               (id_pengguna,username,aksi,entitas,id_entitas,rincian,dibuat_pada)
+               VALUES (?,?,?,?,?,?,?)""",
+            (
+                id_pengguna,
+                username or "sistem",
+                aksi,
+                entitas,
+                id_entitas,
+                rincian,
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            ),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
 
 
 def daftar_jejak_audit(limit=500):
@@ -914,7 +939,7 @@ def hapus_pengguna(id_pengguna, actor=None):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_admin(conn, actor)
+        pelaku = _pastikan_pengawas(conn, actor)
         if pelaku["id"] == id_pengguna:
             raise ValueError("Akun yang sedang digunakan tidak dapat dihapus.")
 
@@ -924,12 +949,12 @@ def hapus_pengguna(id_pengguna, actor=None):
         ).fetchone()
         if not target:
             raise ValueError("Pengguna tidak ditemukan.")
-        if target["role"] == "admin":
-            jumlah_admin = conn.execute(
-                "SELECT COUNT(*) FROM pengguna WHERE role='admin'"
+        if target["role"] == "kepala":
+            jumlah_kepala = conn.execute(
+                "SELECT COUNT(*) FROM pengguna WHERE role='kepala'"
             ).fetchone()[0]
-            if jumlah_admin <= 1:
-                raise ValueError("Admin terakhir tidak dapat dihapus.")
+            if jumlah_kepala <= 1:
+                raise ValueError("Kepala Perpustakaan terakhir tidak dapat dihapus.")
 
         conn.execute(
             "UPDATE jejak_audit SET id_pengguna=NULL WHERE id_pengguna=?",
@@ -960,10 +985,6 @@ def hapus_pengguna(id_pengguna, actor=None):
 
 
 def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
-    if not isinstance(actor, dict):
-        raise PermissionError("Pengguna yang melakukan pembatalan tidak diketahui.")
-    if actor.get("role") != "kepala":
-        raise PermissionError("Hanya kepala perpustakaan yang dapat membatalkan transaksi.")
     alasan = str(alasan or "").strip()
     if not alasan:
         raise ValueError("Alasan pembatalan wajib diisi.")
@@ -971,6 +992,7 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
+        pelaku = _pastikan_peran(conn, actor, ("kepala",))
         transaksi = conn.execute(
             "SELECT * FROM transaksi WHERE id=?",
             (id_transaksi,),
@@ -997,8 +1019,8 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
                hari_terlambat=0, total_denda=0, denda_lunas=0
                WHERE id=?""",
             (
-                actor.get("id"),
-                actor.get("username"),
+                pelaku["id"],
+                pelaku["username"],
                 datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 alasan,
                 id_transaksi,
@@ -1012,8 +1034,8 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
         conn.close()
 
     catat_jejak_audit(
-        actor.get("id"),
-        actor.get("username"),
+        pelaku["id"],
+        pelaku["username"],
         "BATALKAN_TRANSAKSI",
         "transaksi",
         id_transaksi,
@@ -1055,6 +1077,13 @@ def buat_data_demo(hari_ini=None):
         setting = conn.execute(
             "SELECT lama_pinjam, tarif_denda_per_hari FROM pengaturan WHERE id=1"
         ).fetchone()
+        akun_demo = {
+            row["username"]: row["id"]
+            for row in conn.execute(
+                "SELECT id,username FROM pengguna "
+                "WHERE username IN ('petugas.demo','kepala.demo')"
+            )
+        }
         if not anggota or not buku_tersedia or not setting:
             conn.rollback()
             return 0
@@ -1076,17 +1105,20 @@ def buat_data_demo(hari_ini=None):
         def tambah(id_peminjam, id_buku, pinjam, tenggat, kembali, status,
                    hari_terlambat, total_denda, denda_lunas):
             nonlocal dibuat
-            conn.execute(
+            cursor = conn.execute(
                 """INSERT INTO transaksi
                    (kode_transaksi, id_peminjam, id_buku, tanggal_pinjam,
                     tanggal_tenggat, tanggal_kembali, hari_terlambat,
-                    total_denda, denda_lunas, status, dibuat_oleh_nama)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,'demo')""",
+                   total_denda, denda_lunas, status, dibuat_oleh,
+                   dibuat_oleh_nama)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (kode_untuk(pinjam), id_peminjam, id_buku, str(pinjam),
                  str(tenggat), str(kembali) if kembali else None,
-                 hari_terlambat, total_denda, denda_lunas, status),
+                 hari_terlambat, total_denda, denda_lunas, status,
+                 akun_demo.get("petugas.demo"), "DATA DEMO"),
             )
             dibuat += 1
+            return cursor.lastrowid
 
         jumlah_aktif = min(7, len(anggota), len(buku_tersedia))
         anggota_aktif = rng.sample(anggota, jumlah_aktif)
@@ -1121,7 +1153,7 @@ def buat_data_demo(hari_ini=None):
 
         for urutan in range(8):
             id_peminjam = rng.choice(anggota)
-            pinjam = hari_ini - timedelta(days=rng.randint(10, 29))
+            pinjam = hari_ini - timedelta(days=rng.randint(10, 89))
             tenggat = pinjam + timedelta(days=lama_pinjam)
             if urutan < 2 and tenggat < hari_ini:
                 kembali = min(
@@ -1137,6 +1169,33 @@ def buat_data_demo(hari_ini=None):
                 )
                 tambah(id_peminjam, rng.choice(buku_tersedia), pinjam, tenggat,
                        kembali, "DIKEMBALIKAN", 0, 0, 1)
+
+        id_batal = tambah(
+            anggota[-1],
+            buku_tersedia[-1],
+            hari_ini - timedelta(days=45),
+            hari_ini - timedelta(days=38),
+            None,
+            "DIBATALKAN",
+            0,
+            0,
+            0,
+        )
+        conn.execute(
+            """UPDATE transaksi
+               SET dibatalkan_oleh_nama='KEPALA DEMO',
+                   dibatalkan_oleh=?, dibatalkan_pada=?,
+                   alasan_pembatalan=?, dibuat_oleh=?,
+                   dibuat_oleh_nama='PETUGAS DEMO'
+               WHERE id=?""",
+            (
+                akun_demo.get("kepala.demo"),
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "Contoh pembatalan simulasi untuk pengujian.",
+                akun_demo.get("petugas.demo"),
+                id_batal,
+            ),
+        )
 
         conn.commit()
     except Exception:
@@ -1182,13 +1241,37 @@ def laporan_transaksi_periode(tanggal_mulai, tanggal_selesai):
     )
 
 
-def x(sql, params=()):
+def x(sql, params=(), actor=None):
+    match = re.match(
+        r"\s*(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([A-Za-z_][A-Za-z0-9_]*)",
+        sql,
+        re.IGNORECASE,
+    )
+    if not match:
+        raise PermissionError("Operasi SQL ini tidak diizinkan melalui fungsi tulis.")
+    table = match.group(2).lower()
+    roles = {
+        "log_whatsapp": ("petugas", "kepala"),
+        "buku": ("kepala",),
+        "peminjam": ("kepala",),
+        "penulis": ("kepala",),
+        "penerbit": ("kepala",),
+        "kategori_buku": ("kepala",),
+    }.get(table)
+    if not roles:
+        raise PermissionError("Tabel ini tidak dapat diubah melalui fungsi tulis umum.")
     conn = koneksi()
-    cur = conn.execute(sql, params)
-    conn.commit()
-    last = cur.lastrowid
-    conn.close()
-    return last
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        _pastikan_peran(conn, actor, roles)
+        cur = conn.execute(sql, params)
+        conn.commit()
+        return cur.lastrowid
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def pengaturan():
     return q("SELECT * FROM pengaturan WHERE id=1")[0]
@@ -1197,6 +1280,7 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
+        pelaku = _pastikan_peran(conn, actor, ("petugas", "kepala"))
         aktif = conn.execute(
             "SELECT kode_transaksi FROM transaksi WHERE id_peminjam=? AND status IN ('DIPINJAM','TERLAMBAT')",
             (id_peminjam,),
@@ -1234,8 +1318,8 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
             (
                 kode, id_peminjam, id_buku, str(hari_ini), str(tenggat),
                 "DIPINJAM",
-                actor.get("id") if actor else None,
-                actor.get("username") if actor else "sistem",
+                pelaku["id"],
+                pelaku["username"],
             ),
         )
         cur_id = cur.lastrowid
@@ -1249,13 +1333,11 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
             "UPDATE peminjam SET no_whatsapp=? WHERE id=?",
             (no_whatsapp, id_peminjam),
         )
+        _catat_jejak_audit_conn(
+            conn, pelaku["id"], pelaku["username"],
+            "BUAT_TRANSAKSI", "transaksi", cur_id, f"Peminjaman {kode}",
+        )
         conn.commit()
-        if actor:
-            catat_jejak_audit(
-                actor.get("id"), actor.get("username"),
-                "BUAT_TRANSAKSI", "transaksi", cur_id,
-                f"Peminjaman {kode}",
-            )
         return cur_id, kode, tenggat
     except Exception:
         conn.rollback()
@@ -1267,6 +1349,7 @@ def proses_pengembalian(id_transaksi, hari_ini, actor=None):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
+        pelaku = _pastikan_peran(conn, actor, ("petugas", "kepala"))
         transaksi = conn.execute(
             """SELECT t.*, b.id AS buku_id FROM transaksi t
                JOIN buku b ON b.id=t.id_buku
@@ -1293,13 +1376,12 @@ def proses_pengembalian(id_transaksi, hari_ini, actor=None):
             "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id=?",
             (transaksi["buku_id"],),
         )
+        _catat_jejak_audit_conn(
+            conn, pelaku["id"], pelaku["username"],
+            "BUAT_PENGEMBALIAN", "transaksi", id_transaksi,
+            f"Pengembalian transaksi {transaksi['kode_transaksi']}",
+        )
         conn.commit()
-        if actor:
-            catat_jejak_audit(
-                actor.get("id"), actor.get("username"),
-                "BUAT_PENGEMBALIAN", "transaksi", id_transaksi,
-                f"Pengembalian transaksi {transaksi['kode_transaksi']}",
-            )
         return hari_terlambat, total_denda
     except Exception:
         conn.rollback()
@@ -1316,15 +1398,32 @@ def validasi_wa(nomor):
 def refresh_status():
     tarif = pengaturan()["tarif_denda_per_hari"]
     today = date.today()
-    for t in q("SELECT * FROM transaksi WHERE status IN ('DIPINJAM','TERLAMBAT')"):
-        tenggat = datetime.strptime(t["tanggal_tenggat"], "%Y-%m-%d").date()
-        if today > tenggat:
-            telat = (today - tenggat).days
-            x("UPDATE transaksi SET status='TERLAMBAT',hari_terlambat=?,total_denda=? WHERE id=?",
-              (telat, telat * tarif, t["id"]))
-        else:
-            x("UPDATE transaksi SET status='DIPINJAM',hari_terlambat=0,total_denda=0 WHERE id=?",
-              (t["id"],))
+    conn = koneksi()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        for t in conn.execute(
+            "SELECT * FROM transaksi WHERE status IN ('DIPINJAM','TERLAMBAT')"
+        ):
+            tenggat = datetime.strptime(t["tanggal_tenggat"], "%Y-%m-%d").date()
+            if today > tenggat:
+                telat = (today - tenggat).days
+                conn.execute(
+                    """UPDATE transaksi SET status='TERLAMBAT',
+                       hari_terlambat=?,total_denda=? WHERE id=?""",
+                    (telat, telat * tarif, t["id"]),
+                )
+            else:
+                conn.execute(
+                    """UPDATE transaksi SET status='DIPINJAM',
+                       hari_terlambat=0,total_denda=0 WHERE id=?""",
+                    (t["id"],),
+                )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def hitung_denda(t):
     if t["status"] == "DIKEMBALIKAN":

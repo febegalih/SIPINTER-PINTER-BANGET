@@ -1,4 +1,3 @@
-import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -6,12 +5,17 @@ from pathlib import Path
 from datetime import date
 
 import database as db
+from laporan import (
+    data_csv_transaksi,
+    perubahan_persen,
+    periode_sebelumnya,
+    ringkasan_keputusan,
+)
 from streamlit.testing.v1 import AppTest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_PATH = ROOT / "app.py"
-SOURCE_DB_PATH = ROOT / "perpustakaan.db"
 LIBRARY_TABLES = ("buku", "peminjam", "transaksi", "pengaturan")
 
 
@@ -20,13 +24,7 @@ class AuthenticationTests(unittest.TestCase):
         self.original_db_path = db.DB_PATH
         self.temp_dir = tempfile.TemporaryDirectory()
         self.test_db_path = Path(self.temp_dir.name) / "perpustakaan.db"
-        shutil.copy2(SOURCE_DB_PATH, self.test_db_path)
         db.DB_PATH = self.test_db_path
-        conn = sqlite3.connect(self.test_db_path)
-        try:
-            conn.execute("DROP TABLE IF EXISTS pengguna")
-        finally:
-            conn.close()
         db.inisialisasi()
 
     def tearDown(self):
@@ -48,7 +46,7 @@ class AuthenticationTests(unittest.TestCase):
 
     def test_password_hash_and_authentication(self):
         password = "Password Aman # 2026"
-        user = db.buat_admin_awal("admin.testing", password)
+        user = db.buat_kepala_awal("admin.testing", password)
         stored_hash = db.q(
             "SELECT password_hash FROM pengguna WHERE id=?", (user["id"],)
         )[0]["password_hash"]
@@ -59,12 +57,12 @@ class AuthenticationTests(unittest.TestCase):
         self.assertFalse(db.verify_password("password salah", stored_hash))
         self.assertEqual(
             db.autentikasi_pengguna("ADMIN.TESTING", password),
-            {"id": user["id"], "username": "admin.testing", "role": "admin"},
+            {"id": user["id"], "username": "admin.testing", "role": "kepala"},
         )
         self.assertIsNone(db.autentikasi_pengguna("admin.testing", "password salah"))
 
     def test_password_change_and_audit(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Lama # 2026")
+        admin = db.buat_kepala_awal("admin.testing", "Password Lama # 2026")
         self.assertTrue(
             db.ubah_password(
                 admin["id"],
@@ -82,12 +80,15 @@ class AuthenticationTests(unittest.TestCase):
         self.assertTrue(any(row["aksi"] == "UBAH_PASSWORD" for row in audit))
 
     def test_cancellation_reverses_stock_and_is_audited(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+        admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         petugas = db.buat_pengguna(
             "petugas.testing", "Password Petugas # 2026", "petugas", admin
         )
         kepala = db.buat_pengguna(
             "kepala.testing", "Password Kepala # 2026", "kepala", admin
+        )
+        pimpinan = db.buat_pengguna(
+            "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", admin
         )
         anggota = None
         for kandidat in db.q("SELECT * FROM peminjam"):
@@ -114,7 +115,26 @@ class AuthenticationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             db.batalkan_transaksi(id_trx, petugas, "Percobaan petugas")
         with self.assertRaises(PermissionError):
-            db.batalkan_transaksi(id_trx, admin, "Percobaan admin")
+            db.batalkan_transaksi(
+                id_trx,
+                {**pimpinan, "role": "kepala"},
+                "Percobaan peran palsu",
+            )
+        stok_sebelum = db.q(
+            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+        )[0]["stok_tersedia"]
+        with self.assertRaises(PermissionError):
+            db.x(
+                "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id=?",
+                (buku["id"],),
+                pimpinan,
+            )
+        self.assertEqual(
+            db.q("SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],))[0][
+                "stok_tersedia"
+            ],
+            stok_sebelum,
+        )
 
         self.assertTrue(
             db.batalkan_transaksi(id_trx, kepala, "Kesalahan pencatatan")
@@ -140,6 +160,12 @@ class AuthenticationTests(unittest.TestCase):
         self.assertTrue(any(row["status"] == "DIBATALKAN" for row in rekap))
         laporan = db.laporan_transaksi_periode(date.today(), date.today())
         self.assertTrue(any(row["id"] == id_trx for row in laporan))
+        ringkasan = ringkasan_keputusan(laporan)
+        self.assertEqual(ringkasan["transaksi_nonbatal"], 0)
+        self.assertEqual(ringkasan["dikembalikan"], 0)
+        csv_export = data_csv_transaksi(laporan).decode("utf-8-sig")
+        self.assertIn(kode, csv_export)
+        self.assertIn("DIBATALKAN", csv_export)
 
         id_returned, _, _ = db.proses_peminjaman(
             anggota["id"], buku["id"], anggota["no_whatsapp"], date.today(), admin
@@ -155,13 +181,13 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(stok_setelah_batal_selesai, stok_setelah_kembali)
 
     def test_initial_admin_can_only_be_created_once(self):
-        db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+        db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         with self.assertRaises(ValueError):
-            db.buat_admin_awal("admin.kedua", "Password Aman # 2027")
+            db.buat_kepala_awal("admin.kedua", "Password Aman # 2027")
         self.assertEqual(db.jumlah_pengguna(), 1)
 
     def test_auth_reset_is_applied_once_without_removing_library_data(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+        admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         db.buat_sesi_pengguna(admin["id"])
         conn = sqlite3.connect(self.test_db_path)
         try:
@@ -181,12 +207,12 @@ class AuthenticationTests(unittest.TestCase):
             db.q("SELECT COUNT(*) AS jumlah FROM buku")[0]["jumlah"], jumlah_buku
         )
 
-        db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+        db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         db.inisialisasi()
         self.assertEqual(db.jumlah_pengguna(), 1)
 
     def test_single_active_session_timeout_and_account_deactivation(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+        admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         petugas = db.buat_pengguna(
             "petugas.testing", "Password Petugas # 2026", "petugas", admin
         )
@@ -215,8 +241,8 @@ class AuthenticationTests(unittest.TestCase):
         )
         self.assertTrue(db.atur_status_pengguna(petugas["id"], True, admin))
 
-    def test_admin_can_reset_another_users_password_and_revoke_session(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+    def test_kepala_can_reset_another_users_password_and_revoke_session(self):
+        admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         petugas = db.buat_pengguna(
             "petugas.testing", "Password Petugas # 2026", "petugas", admin
         )
@@ -235,8 +261,8 @@ class AuthenticationTests(unittest.TestCase):
             db.autentikasi_pengguna("petugas.testing", "Password Reset # 2026")
         )
 
-    def test_admin_can_delete_user_and_audit_history_is_preserved(self):
-        admin = db.buat_admin_awal("admin.testing", "Password Aman # 2026")
+    def test_kepala_can_delete_user_and_audit_history_is_preserved(self):
+        admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
         petugas = db.buat_pengguna(
             "petugas.testing", "Password Petugas # 2026", "petugas", admin
         )
@@ -275,6 +301,40 @@ class AuthenticationTests(unittest.TestCase):
         )[0]
         self.assertEqual(jejak_hapus["id_pengguna"], admin["id"])
         self.assertEqual(jejak_hapus["username"], admin["username"])
+
+    def test_seed_creates_simulated_accounts_and_periods_idempotently(self):
+        from seed_simulasi import inisialisasi_data_simulasi
+
+        inisialisasi_data_simulasi()
+        jumlah_awal = db.jumlah_transaksi()
+        self.assertGreaterEqual(jumlah_awal, 15)
+        self.assertGreaterEqual(
+            db.q(
+                "SELECT COUNT(DISTINCT substr(tanggal_pinjam,1,7)) AS bulan "
+                "FROM transaksi"
+            )[0]["bulan"],
+            3,
+        )
+        self.assertEqual(
+            {row["role"] for row in db.daftar_pengguna()},
+            {"petugas", "kepala", "pimpinan"},
+        )
+        self.assertGreater(
+            db.q(
+                "SELECT COUNT(*) AS jumlah FROM transaksi "
+                "WHERE status='DIBATALKAN' AND alasan_pembatalan IS NOT NULL"
+            )[0]["jumlah"],
+            0,
+        )
+        inisialisasi_data_simulasi()
+        self.assertEqual(db.jumlah_transaksi(), jumlah_awal)
+
+    def test_equal_period_comparison_and_zero_baseline(self):
+        mulai, selesai = date(2026, 12, 1), date(2026, 12, 13)
+        awal_banding, akhir_banding = periode_sebelumnya(mulai, selesai)
+        self.assertEqual((awal_banding, akhir_banding), (date(2026, 11, 18), date(2026, 11, 30)))
+        self.assertIsNone(perubahan_persen(4, 0))
+        self.assertEqual(perubahan_persen(6, 4), 50)
 
     def test_legacy_database_migration_preserves_library_data(self):
         conn = sqlite3.connect(self.test_db_path)
@@ -321,7 +381,7 @@ class AuthenticationTests(unittest.TestCase):
 
         akun = db.q("SELECT * FROM pengguna")[0]
         self.assertEqual(akun["username"], "admin.lama")
-        self.assertEqual(akun["role"], "admin")
+        self.assertEqual(akun["role"], "kepala")
         self.assertIsNotNone(
             db.autentikasi_pengguna("admin.lama", "Password Lama # 2026")
         )
@@ -335,14 +395,10 @@ class AuthenticationTests(unittest.TestCase):
         self.assertFalse(admin.exception)
         self.assertFalse(any(button.key == "nav_dash" for button in admin.button))
         self.assertTrue(any(item.label == "Username" for item in admin.text_input))
-
-        admin.text_input(key="setup_username").set_value("admin.testing")
-        admin.text_input(key="setup_password").set_value("Password Aman # 2026")
-        admin.text_input(key="setup_password_confirmation").set_value(
-            "Password Aman # 2026"
-        )
+        admin.text_input(key="login_username").set_value("kepala.demo")
+        admin.text_input(key="login_password").set_value("SimulasiKepala2026!")
         admin.form_submit_button[0].click().run()
-        self.assertEqual(admin.session_state["pengguna_login"]["role"], "admin")
+        self.assertEqual(admin.session_state["pengguna_login"]["role"], "kepala")
 
         admin.button(key="nav_Pengguna").click().run()
         admin.text_input(key="user_new_username").set_value("petugas.testing")
@@ -351,7 +407,7 @@ class AuthenticationTests(unittest.TestCase):
             "Password Petugas # 2026"
         )
         admin.form_submit_button[0].click().run()
-        self.assertEqual(db.jumlah_pengguna(), 2)
+        self.assertEqual(db.jumlah_pengguna(), 4)
 
         petugas = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
         self.assertFalse(petugas.exception)
@@ -382,6 +438,19 @@ class AuthenticationTests(unittest.TestCase):
         petugas.button(key="logout_button").click().run()
         self.assertIsNone(petugas.session_state.get("pengguna_login"))
         self.assertFalse(any(button.key == "nav_dash" for button in petugas.button))
+
+    def test_pimpinan_dashboard_is_read_only_and_renders(self):
+        app = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
+        app.text_input(key="login_username").set_value("pimpinan.demo")
+        app.text_input(key="login_password").set_value("SimulasiPimpinan2026!")
+        app.form_submit_button[0].click().run()
+
+        self.assertFalse(app.exception)
+        self.assertTrue(any(button.key == "nav_keputusan" for button in app.button))
+        self.assertTrue(any(button.key == "nav_Laporan" for button in app.button))
+        self.assertFalse(any(button.key == "nav_Peminjaman" for button in app.button))
+        self.assertFalse(any(button.key == "nav_Pengguna" for button in app.button))
+        self.assertTrue(any("Dasbor Keputusan Bisnis" in title.value for title in app.title))
 
 
 if __name__ == "__main__":

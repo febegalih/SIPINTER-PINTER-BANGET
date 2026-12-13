@@ -17,7 +17,7 @@ import database as db
 _API_AUTENTIKASI_DB = (
     "jumlah_pengguna",
     "autentikasi_pengguna",
-    "buat_admin_awal",
+    "buat_kepala_awal",
     "buat_pengguna",
     "buat_sesi_pengguna",
     "perbarui_sesi_pengguna",
@@ -39,16 +39,25 @@ st.set_page_config(page_title="SIPINTER", layout="wide")
 MENU_PER_PERAN = {
     "petugas": [
         "Dashboard", "Peminjaman", "Pengembalian", "Transaksi", "Denda",
-        "Laporan", "Buku", "Anggota", "Penulis", "Penerbit", "Kategori",
+        "Buku", "Anggota", "Penulis", "Penerbit", "Kategori",
     ],
     "kepala": [
         "Dashboard", "Peminjaman", "Pengembalian", "Transaksi", "Denda",
         "Laporan", "Buku", "Anggota", "Penulis", "Penerbit", "Kategori",
+        "Pengguna",
     ],
-    "admin": ["Laporan", "Pengguna"],
+    "pimpinan": ["Dasbor Keputusan", "Laporan"],
 }
-HALAMAN_AWAL = {"petugas": "Dashboard", "kepala": "Dashboard", "admin": "Laporan"}
-LABEL_PERAN = {"petugas": "Petugas", "kepala": "Kepala", "admin": "Admin"}
+HALAMAN_AWAL = {
+    "petugas": "Dashboard",
+    "kepala": "Dashboard",
+    "pimpinan": "Dasbor Keputusan",
+}
+LABEL_PERAN = {
+    "petugas": "Petugas Operasional",
+    "kepala": "Kepala Perpustakaan",
+    "pimpinan": "Pimpinan",
+}
 
 
 def _menu_diizinkan(role):
@@ -88,7 +97,9 @@ div.stButton > button[kind="primary"]:hover { background: #2d4d69; border-color:
 </style>
 """, unsafe_allow_html=True)
 
-db.inisialisasi()
+from seed_simulasi import inisialisasi_data_simulasi
+
+inisialisasi_data_simulasi()
 
 for k, v in {"halaman": "Dashboard", "detail_trx": None, "detail_pem": None, "detail_buk": None, "flash": None, "mode_tambah": False}.items():
     st.session_state.setdefault(k, v)
@@ -170,7 +181,7 @@ def url_whatsapp(no, pesan):
     return f"https://wa.me/{nomor}?text={quote(pesan, safe='')}"
 
 def catat_log(id_trx, jenis, no, pesan, status):
-    db.x("""INSERT INTO log_whatsapp (id_transaksi,jenis,no_tujuan,isi_pesan,status,waktu_kirim)
+    tulis("""INSERT INTO log_whatsapp (id_transaksi,jenis,no_tujuan,isi_pesan,status,waktu_kirim)
             VALUES (?,?,?,?,?,?)""", (id_trx, jenis, no, pesan, status, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
 
 def kirim_dan_catat_whatsapp(id_trx, jenis, no, pesan):
@@ -200,6 +211,10 @@ def _catat_aktivitas(aksi, entitas, id_entitas=None, rincian=""):
             id_entitas,
             rincian,
         )
+
+
+def tulis(sql, params=()):
+    return db.x(sql, params, st.session_state.get("pengguna_login"))
 
 
 def tampil_flash():
@@ -250,9 +265,9 @@ def halaman_login():
     _tampilkan_pesan_autentikasi()
 
     if db.jumlah_pengguna() == 0:
-        st.subheader("Buat akun admin pertama")
+        st.subheader("Buat akun Kepala Perpustakaan pertama")
         st.info(
-            "Belum ada akun pada database ini. Buat akun admin pertama untuk "
+            "Belum ada akun pada database ini. Buat akun Kepala Perpustakaan pertama untuk "
             "mengamankan dan mengelola akses aplikasi."
         )
         with st.form("form_admin_awal"):
@@ -269,7 +284,7 @@ def halaman_login():
                 key="setup_password_confirmation",
             )
             buat_admin = st.form_submit_button(
-                "Buat Admin dan Masuk", type="primary",
+                "Buat Akun Pengawas dan Masuk", type="primary",
             )
         if buat_admin:
             if password != konfirmasi:
@@ -279,7 +294,7 @@ def halaman_login():
                 ]
                 st.rerun()
             try:
-                pengguna = db.buat_admin_awal(username, password)
+                pengguna = db.buat_kepala_awal(username, password)
             except ValueError as error:
                 _pesan_autentikasi(str(error))
                 st.session_state["_clear_sensitive_keys"] = [
@@ -301,7 +316,7 @@ def halaman_login():
             jumlah_demo = db.buat_data_demo()
             if jumlah_demo:
                 flash(
-                    f"Akun admin dibuat. {jumlah_demo} transaksi demo dimuat "
+                    f"Akun pengawas dibuat. {jumlah_demo} transaksi demo dimuat "
                     "dari master data."
                 )
             st.rerun()
@@ -383,6 +398,18 @@ def render_sidebar(pengguna):
             ):
                 st.session_state.update(halaman="Dashboard", mode_tambah=False); tutup_detail(); st.rerun()
             st.markdown('</div>', unsafe_allow_html=True)
+        if "Dasbor Keputusan" in menu:
+            if st.button(
+                "Dasbor Keputusan",
+                key="nav_keputusan",
+                icon=":material/monitoring:",
+                use_container_width=True,
+            ):
+                st.session_state.update(
+                    halaman="Dasbor Keputusan", mode_tambah=False
+                )
+                tutup_detail()
+                st.rerun()
 
         proses = [nama for nama in ["Peminjaman", "Pengembalian"] if nama in menu]
         if proses:
@@ -627,6 +654,126 @@ def halaman_dashboard():
         anggota_cols[1].write("**Windi Aprilia S.** — 4.52.24.3.28")
         st.caption("Dosen Pengampu: Dwi Budi Santoso, S.Kom., M.Kom.")
 
+
+def halaman_dasbor_keputusan():
+    if st.session_state["pengguna_login"].get("role") != "pimpinan":
+        raise PermissionError("Dasbor Keputusan hanya dapat diakses oleh Pimpinan.")
+
+    st.title("Dasbor Keputusan Bisnis")
+    st.caption(
+        "Pembaca: Pimpinan Perpustakaan. Tujuan: menentukan tindak lanjut "
+        "keterlambatan dan kebutuhan layanan dari data peminjaman simulasi."
+    )
+    hari_ini = date.today()
+    kolom_periode = st.columns(2)
+    mulai = kolom_periode[0].date_input(
+        "Awal periode", hari_ini.replace(day=1), key="decision_start"
+    )
+    selesai = kolom_periode[1].date_input(
+        "Akhir periode", hari_ini, key="decision_end"
+    )
+    if mulai > selesai:
+        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
+        return
+
+    data = db.laporan_transaksi_periode(mulai, selesai)
+    from laporan import perubahan_persen, periode_sebelumnya, ringkasan_keputusan
+
+    pembanding_awal, pembanding_akhir = periode_sebelumnya(mulai, selesai)
+    data_pembanding = db.laporan_transaksi_periode(
+        pembanding_awal, pembanding_akhir
+    )
+
+    rekap = ringkasan_keputusan(data)
+    rekap_pembanding = ringkasan_keputusan(data_pembanding)
+    jumlah_transaksi = rekap["transaksi_nonbatal"]
+    sebelumnya = rekap_pembanding["transaksi_nonbatal"]
+    if not data:
+        st.info("Periode ini kosong. Tidak ada transaksi untuk dihitung.")
+    perubahan = perubahan_persen(jumlah_transaksi, sebelumnya)
+    if perubahan is None:
+        pembanding = "Tidak dapat dibandingkan: periode pembanding bernilai 0."
+    else:
+        pembanding = f"{perubahan:+.1f}% dibanding periode setara"
+
+    current = db.q(
+        """SELECT COUNT(*) AS terlambat
+           FROM transaksi
+           WHERE status='TERLAMBAT' AND tanggal_pinjam<=?""",
+        (str(hari_ini),),
+    )[0]["terlambat"]
+    st.subheader("Indikator periode terpilih")
+    kpi = st.columns(3)
+    kpi[0].metric(
+        "Peminjaman nonbatal",
+        jumlah_transaksi,
+        pembanding,
+        help="Jumlah transaksi pada periode selain DIBATALKAN.",
+    )
+    kpi[1].metric(
+        "Peminjaman dikembalikan",
+        rekap["dikembalikan"],
+        help="Jumlah transaksi DIKEMBALIKAN berdasarkan tanggal pinjam.",
+    )
+    kpi[2].metric(
+        "Total denda tercatat",
+        rp(rekap["total_denda"]),
+        help="Jumlah total_denda transaksi aktif dan selesai, tidak termasuk batal.",
+    )
+    st.caption(
+        f"Kondisi saat ini — transaksi berstatus terlambat: **{current}**. "
+        "Angka kondisi saat ini tidak berubah saat filter periode diganti."
+    )
+
+    st.subheader("Volume transaksi menurut status")
+    chart = pd.DataFrame(
+        {
+            "Jumlah transaksi": [
+                rekap["dipinjam"],
+                rekap["terlambat"],
+                rekap["dikembalikan"],
+            ]
+        },
+        index=["Dipinjam", "Terlambat", "Dikembalikan"],
+    )
+    st.bar_chart(chart, y="Jumlah transaksi", use_container_width=True)
+    st.caption(
+        "Sumbu jumlah dimulai dari nol. Sumber: transaksi pada periode terpilih; "
+        "transaksi batal tidak masuk hitungan."
+    )
+
+    st.subheader("Prioritas tindak lanjut saat ini")
+    prioritas = db.q(
+        """SELECT t.kode_transaksi, p.nama AS peminjam, b.judul,
+                  t.tanggal_tenggat, t.hari_terlambat, t.total_denda
+           FROM transaksi t
+           JOIN peminjam p ON p.id=t.id_peminjam
+           JOIN buku b ON b.id=t.id_buku
+           WHERE t.status='TERLAMBAT'
+           ORDER BY t.hari_terlambat DESC, t.total_denda DESC, t.id
+           LIMIT 10"""
+    )
+    if prioritas:
+        st.dataframe(pd.DataFrame(prioritas), use_container_width=True, hide_index=True)
+        st.info(
+            "Tindak lanjut: prioritaskan pengingat pada transaksi dengan "
+            "keterlambatan dan denda tertinggi, lalu pantau perubahan status "
+            "setelah pengembalian."
+        )
+    else:
+        st.success("Tidak ada transaksi terlambat yang perlu ditindaklanjuti.")
+
+    if data:
+        from laporan import data_csv_transaksi
+
+        st.download_button(
+            "Unduh CSV periode",
+            data=data_csv_transaksi(data),
+            file_name=f"sipinter_{mulai}_{selesai}.csv",
+            mime="text/csv",
+            key="decision_csv",
+        )
+
 # ================= HALAMAN: TRANSAKSI =================
 def halaman_transaksi():
     st.title("Transaksi")
@@ -721,7 +868,7 @@ def halaman_transaksi():
 def halaman_peminjaman():
     st.title("Peminjaman Buku")
     
-    nim_input = st.text_input("Masukkan NIM Anggota", placeholder="Contoh: 20240001")
+    nim_input = st.text_input("Masukkan NIM Anggota", placeholder="Contoh: 99900001")
     if not nim_input: 
         st.info("Silakan masukkan NIM untuk memulai.")
         return
@@ -816,7 +963,7 @@ def halaman_peminjaman():
 def halaman_pengembalian():
     st.title("Pengembalian Buku")
     
-    cari = st.text_input("Masukkan NIM atau ID Transaksi", placeholder="Cari NIM (cth: 20240001) atau ID (cth: TRX-...)")
+    cari = st.text_input("Masukkan NIM atau ID Transaksi", placeholder="Cari NIM simulasi (cth: 99900001) atau ID (cth: TRX-...)")
     if not cari: 
         st.info("Silakan masukkan NIM atau ID Transaksi untuk mencari data pinjaman.")
         return
@@ -950,7 +1097,7 @@ def halaman_master_buku():
                 else:
                     kode_otomatis = db.generate_kode_buku(kat)
                     try:
-                        id_buku = db.x("""INSERT INTO buku (kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,tahun_terbit,stok_total,stok_tersedia)
+                        id_buku = tulis("""INSERT INTO buku (kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,tahun_terbit,stok_total,stok_tersedia)
                                 VALUES (?,?,?,?,?,?,?,?,?)""", (kode_otomatis, isbn, judul, kat, id_pn, id_pb, tahun, stok, stok))
                         _catat_aktivitas("TAMBAH", "buku", id_buku, kode_otomatis)
                         st.success(f"Buku {kode_otomatis} berhasil ditambahkan.")
@@ -1044,7 +1191,7 @@ def halaman_master_buku():
                 if konfirmasi["aksi"] == "edit":
                     data_edit = konfirmasi["data"]
                     try:
-                        db.x(
+                        tulis(
                             """UPDATE buku SET isbn=?, judul=?, kategori=?, id_penulis=?, id_penerbit=?,
                                tahun_terbit=?, stok_total=?, stok_tersedia=? WHERE id=?""",
                             (
@@ -1072,7 +1219,7 @@ def halaman_master_buku():
                         st.session_state["konfirmasi_buku"] = None
                         flash("Buku tidak dapat dihapus karena sudah tercatat dalam riwayat transaksi.", "error")
                         st.rerun()
-                    db.x("DELETE FROM buku WHERE id=?", (konfirmasi["id"],))
+                    tulis("DELETE FROM buku WHERE id=?", (konfirmasi["id"],))
                     _catat_aktivitas(
                         "HAPUS", "buku", konfirmasi["id"], "Data buku dihapus."
                     )
@@ -1182,7 +1329,7 @@ def halaman_master_anggota():
         st.subheader("Form Tambah Anggota")
         key_awal = f"tambah_anggota_{st.session_state['tambah_anggota_versi']}"
         nim = st.text_input(
-            "NIM (8 digit angka)", placeholder="Contoh: 45224310",
+            "NIM simulasi (8 digit angka)", placeholder="Contoh: 99900001",
             max_chars=8, help="Masukkan tepat 8 digit angka tanpa spasi atau tanda baca.",
             key=f"{key_awal}_nim",
         )
@@ -1193,7 +1340,7 @@ def halaman_master_anggota():
         )
         wa = st.text_input(
             "No WhatsApp (opsional, awali dengan 62)",
-            placeholder="Contoh: 6281234567890", key=f"{key_awal}_wa",
+            placeholder="Contoh: 620000000001", key=f"{key_awal}_wa",
         )
 
         jurusan_options = sorted(db.DATA_JURUSAN_PRODI_KELAS)
@@ -1227,7 +1374,7 @@ def halaman_master_anggota():
                     st.error("WhatsApp harus diawali 62 dan terdiri dari 10-15 digit.")
                 else:
                     try:
-                        id_peminjam = db.x(
+                        id_peminjam = tulis(
                             """INSERT INTO peminjam
                                (nim,nama,program_studi,jurusan,kelas,no_whatsapp)
                                VALUES (?,?,?,?,?,?)""",
@@ -1368,7 +1515,7 @@ def halaman_master_anggota():
                 if konfirmasi["aksi"] == "edit":
                     anggota_baru = konfirmasi["data"]
                     try:
-                        db.x(
+                        tulis(
                             """UPDATE peminjam SET nim=?, nama=?, program_studi=?, jurusan=?, kelas=?,
                                no_whatsapp=? WHERE id=?""",
                             (
@@ -1397,7 +1544,7 @@ def halaman_master_anggota():
                         st.session_state["konfirmasi_peminjam"] = None
                         flash("Anggota tidak dapat dihapus karena sudah tercatat dalam riwayat transaksi.", "error")
                         st.rerun()
-                    db.x("DELETE FROM peminjam WHERE id=?", (konfirmasi["id"],))
+                    tulis("DELETE FROM peminjam WHERE id=?", (konfirmasi["id"],))
                     _catat_aktivitas(
                         "HAPUS", "peminjam", konfirmasi["id"], "Data anggota dihapus."
                     )
@@ -1514,7 +1661,7 @@ def halaman_master_penulis():
                     st.error("Nama penulis wajib diisi.")
                 else:
                     try:
-                        id_penulis = db.x(
+                        id_penulis = tulis(
                             "INSERT INTO penulis (nama_penulis) VALUES (?)",
                             (nama.strip(),),
                         )
@@ -1550,7 +1697,7 @@ def halaman_master_penulis():
                         st.error("Nama penulis wajib diisi.")
                     else:
                         try:
-                            db.x(
+                            tulis(
                                 "UPDATE penulis SET nama_penulis=? WHERE id=?",
                                 (nama_edit.strip(), edit_id),
                             )
@@ -1609,7 +1756,7 @@ def halaman_master_penulis():
                     if p["jml_buku"] > 0:
                         st.error("Tidak dapat menghapus data karena masih terdapat buku terkait.")
                     else:
-                        db.x("DELETE FROM penulis WHERE id=?", (p["id"],))
+                        tulis("DELETE FROM penulis WHERE id=?", (p["id"],))
                         _catat_aktivitas(
                             "HAPUS", "penulis", p["id"], "Data penulis dihapus."
                         )
@@ -1634,7 +1781,7 @@ def halaman_master_penerbit():
                     st.error("Nama penerbit wajib diisi.")
                 else:
                     try:
-                        id_penerbit = db.x(
+                        id_penerbit = tulis(
                             "INSERT INTO penerbit (nama_penerbit) VALUES (?)",
                             (nama.strip(),),
                         )
@@ -1671,7 +1818,7 @@ def halaman_master_penerbit():
                         st.error("Nama penerbit wajib diisi.")
                     else:
                         try:
-                            db.x(
+                            tulis(
                                 "UPDATE penerbit SET nama_penerbit=? WHERE id=?",
                                 (nama_edit.strip(), edit_id),
                             )
@@ -1731,7 +1878,7 @@ def halaman_master_penerbit():
                     if p["jml_buku"] > 0:
                         st.error("Tidak dapat menghapus data karena masih terdapat buku terkait.")
                     else:
-                        db.x("DELETE FROM penerbit WHERE id=?", (p["id"],))
+                        tulis("DELETE FROM penerbit WHERE id=?", (p["id"],))
                         _catat_aktivitas(
                             "HAPUS", "penerbit", p["id"], "Data penerbit dihapus."
                         )
@@ -1756,7 +1903,9 @@ def halaman_master_kategori():
                     st.error("Nama kategori wajib diisi.")
                 else:
                     try:
-                        id_kategori = db.tambah_kategori_buku(nama)
+                        id_kategori = db.tambah_kategori_buku(
+                            nama, st.session_state["pengguna_login"]
+                        )
                         _catat_aktivitas(
                             "TAMBAH", "kategori", id_kategori,
                             "Data kategori ditambahkan.",
@@ -1793,7 +1942,10 @@ def halaman_master_kategori():
                         st.error("Nama kategori wajib diisi.")
                     else:
                         try:
-                            db.ubah_kategori_buku(edit_id, nama_edit)
+                            db.ubah_kategori_buku(
+                                edit_id, nama_edit,
+                                st.session_state["pengguna_login"],
+                            )
                             _catat_aktivitas(
                                 "UBAH", "kategori", edit_id,
                                 "Data kategori diperbarui.",
@@ -1858,7 +2010,7 @@ def halaman_master_kategori():
                             "Kategori tidak dapat dihapus karena masih digunakan oleh buku."
                         )
                     else:
-                        db.x("DELETE FROM kategori_buku WHERE id=?", (item["id"],))
+                        tulis("DELETE FROM kategori_buku WHERE id=?", (item["id"],))
                         _catat_aktivitas(
                             "HAPUS", "kategori", item["id"], "Data kategori dihapus."
                         )
@@ -1869,13 +2021,15 @@ def halaman_master_kategori():
 
 
 def halaman_pengguna(pengguna):
-    if pengguna.get("role") != "admin":
-        st.error("Hanya admin yang dapat mengelola akun pengguna.")
+    if pengguna.get("role") != "kepala":
+        st.error("Hanya Kepala Perpustakaan yang dapat mengelola akun pengguna.")
         return
 
     st.title("Pengelolaan Pengguna")
     _tampilkan_pesan_autentikasi()
-    st.caption("Akun hanya dapat dibuat oleh admin; password tidak ditampilkan kembali.")
+    st.caption(
+        "Kepala Perpustakaan mengelola akun; password tidak pernah ditampilkan kembali."
+    )
 
     with st.expander("Data Demo"):
         if db.jumlah_transaksi() == 0:
@@ -1904,7 +2058,7 @@ def halaman_pengguna(pengguna):
             key="user_new_password_confirmation",
         )
         role = st.selectbox(
-            "Peran", ["petugas", "kepala", "admin"],
+            "Peran", ["petugas", "kepala", "pimpinan"],
             format_func=lambda value: LABEL_PERAN[value],
             key="user_new_role",
         )
@@ -2159,7 +2313,7 @@ def halaman_laporan():
             icon=":material/download:",
         )
 
-    if st.session_state["pengguna_login"].get("role") == "admin":
+    if st.session_state["pengguna_login"].get("role") == "kepala":
         st.subheader("Jejak Audit")
         audit = db.daftar_jejak_audit()
         if audit:
@@ -2363,6 +2517,7 @@ if st.session_state["detail_trx"]: tampilkan_detail_transaksi(st.session_state["
 elif st.session_state["detail_pem"]: tampilkan_detail_peminjam(st.session_state["detail_pem"])
 elif st.session_state["detail_buk"]: tampilkan_detail_buku(st.session_state["detail_buk"])
 elif st.session_state["halaman"] == "Dashboard": halaman_dashboard()
+elif st.session_state["halaman"] == "Dasbor Keputusan": halaman_dasbor_keputusan()
 elif st.session_state["halaman"] == "Peminjaman": halaman_peminjaman()
 elif st.session_state["halaman"] == "Pengembalian": halaman_pengembalian()
 elif st.session_state["halaman"] == "Buku": halaman_master_buku()
