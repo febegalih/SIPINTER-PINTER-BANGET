@@ -5,8 +5,8 @@
 | Hal | Hasil |
 |---|---|
 | Lingkungan uji otomatis | Python 3.12.3, Streamlit 1.68.0, pandas 3.1.2, pytest 9.2.0; virtualenv dibuat dari `requirements.txt`; Streamlit AppTest dan SQLite sementara |
-| Berkas uji | `tests/test_auth.py` |
-| Hasil pytest | 15 passed (lihat keluaran uji dan perintah pada Bagian 4) |
+| Berkas uji | `tests/test_auth.py`, `tests/test_laporan.py` |
+| Hasil pytest | 17 passed (lihat keluaran uji dan perintah pada Bagian 4) |
 | Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
 | URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
 | Bukti tangkapan layar | Belum ditambahkan; jangan mengisi kolom bukti dengan gambar yang belum diambil |
@@ -33,11 +33,11 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B12 | Transaksi aktif | Kepala membatalkan transaksi dengan alasan kosong | Ditolak dengan alasan wajib; transaksi dan stok tidak berubah | Validasi alasan kosong terjadi sebelum perubahan | Otomatis lulus pada validasi backend — `test_cancellation_reverses_stock_and_is_audited`; UI perlu uji manual |
 | B13 | Transaksi aktif; buku stoknya berkurang saat pinjam | Kepala membatalkan dengan alasan yang diisi | Baris transaksi tetap ada; status `DIBATALKAN`; pembuat, pembatal, waktu, alasan tersimpan; stok dipulihkan | Semua jejak dan jumlah stok diperiksa setelah pembatalan | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B14 | Transaksi sudah dikembalikan | Kepala membatalkan transaksi selesai | Transaksi batal tersimpan, tetapi stok tidak dipulihkan untuk kedua kali | Stok setelah pembatalan sama dengan stok setelah pengembalian | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
-| B15 | Periode uji memiliki transaksi aktif dan dibatalkan | Hitung ringkasan nonbatal, lalu buat CSV dari baris laporan | Batal dikecualikan dari KPI aktif; CSV tetap menampilkan baris transaksi untuk audit | Ringkasan nonbatal tidak menghitung batal; CSV memuat kode dan status batal | Otomatis lulus untuk rekap/CSV — `test_cancellation_reverses_stock_and_is_audited` |
-| B16 | Rentang tanggal berada di satu bulan | Bandingkan 1–13 Desember 2026 | Periode pembanding 1–13 November, bukan 18–30 November | Helper memilih tanggal kalender yang sama di bulan sebelumnya | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
-| B17 | Periode penuh dengan bulan berdurasi berbeda | Bandingkan Desember penuh dengan bulan sebelumnya | Desember penuh dibandingkan dengan November penuh; Januari penuh dengan Desember tahun sebelumnya | Uji mengonfirmasi 1–31 Des → 1–30 Nov dan Januari → Desember tahun sebelumnya | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
-| B18 | Rentang tidak memiliki tanggal kalender sepadan atau melewati bulan | Pilih 30–31 Oktober, atau 25 November–5 Desember | Pembanding ditandai tidak tersedia; persentase tidak dihitung | Helper mengembalikan `(None, None)` | Otomatis lulus untuk helper; pesan UI perlu uji manual — `test_equal_period_comparison_and_zero_baseline` |
-| B19 | Jumlah pembanding nol | Hitung perubahan KPI dengan pembanding 0 | Tidak membagi nol dan tidak menampilkan persentase karangan | Helper mengembalikan `None` | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
+| B15 | Periode uji memiliki transaksi aktif dan dibatalkan | Hitung ringkasan nonbatal, lalu buat CSV dari baris laporan | Batal dikecualikan dari KPI aktif; CSV tetap menampilkan baris transaksi untuk audit | Ringkasan nonbatal tidak menghitung batal; CSV memuat tiga transaksi termasuk status/alasan batal | Otomatis lulus — `tests/test_laporan.py::test_summary_excludes_cancelled_but_csv_retains_audit_row` |
+| B16 | Rentang tanggal berada di satu bulan | Bandingkan 1–13 Desember 2026 | Periode pembanding 1–13 November, bukan 18–30 November | Helper memilih tanggal kalender yang sama di bulan sebelumnya | Otomatis lulus — `tests/test_laporan.py::test_calendar_equivalent_periods_and_unavailable_ranges` |
+| B17 | Periode penuh dengan bulan berdurasi berbeda | Bandingkan Desember penuh dengan bulan sebelumnya | Desember penuh dibandingkan dengan November penuh; Januari penuh dengan Desember tahun sebelumnya | Uji mengonfirmasi 1–31 Des → 1–30 Nov dan Januari → Desember tahun sebelumnya | Otomatis lulus — `tests/test_laporan.py::test_calendar_equivalent_periods_and_unavailable_ranges` |
+| B18 | Rentang tidak memiliki tanggal kalender sepadan atau melewati bulan | Pilih 30–31 Oktober, atau 25 November–5 Desember | Pembanding ditandai tidak tersedia; persentase tidak dihitung | Helper mengembalikan `(None, None)` | Otomatis lulus untuk helper; pesan UI perlu uji manual — `tests/test_laporan.py::test_calendar_equivalent_periods_and_unavailable_ranges` |
+| B19 | Jumlah pembanding nol | Hitung perubahan KPI dengan pembanding 0 | Tidak membagi nol dan tidak menampilkan persentase karangan | Helper mengembalikan `None` | Otomatis lulus — `tests/test_laporan.py::test_zero_baseline_has_no_invented_percentage` |
 | B20 | Database kosong | Seed akun dan transaksi beberapa periode dua kali | Tiga peran dan transaksi simulasi lintas minimal tiga bulan tersedia; seed kedua tidak menggandakan data | Tiga peran, status aktif/batal, ≥3 bulan, dan idempotensi diverifikasi | Otomatis lulus — `test_seed_creates_simulated_accounts_and_periods_idempotently` |
 | B21 | Petugas aktif dan sesi aktif | Kepala menonaktifkan akun; coba autentikasi dan gunakan sesi lama | Login dan sesi aktif akun nonaktif ditolak | Sesi ditolak; akun tidak dapat login saat nonaktif | Otomatis lulus — `test_single_active_session_timeout_and_account_deactivation` |
 | B22 | Akun Kepala dan Petugas telah dibuat | Kepala reset sandi Petugas | Sandi lama ditolak; sesi lama dicabut; sandi reset diterima | Reset, pencabutan sesi, dan autentikasi ulang diverifikasi | Otomatis lulus — `test_kepala_can_reset_another_users_password_and_revoke_session` |
@@ -62,7 +62,7 @@ Jalankan pada clone/folder baru dengan Python 3.12:
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-uji.txt
 python -m pytest -q
 python seed_simulasi.py
 streamlit run app.py
@@ -72,13 +72,15 @@ Database lokal `perpustakaan.db` diabaikan Git. Untuk uji database kosong,
 gunakan direktori kerja/clone baru tanpa database tersebut. Jangan hapus
 database kerja yang berisi data penting.
 
-Hasil terakhir di lingkungan pengembangan:
+Hasil terakhir di lingkungan pengembangan (Python 3.12.3, Streamlit 1.68.0,
+pandas 3.1.2, pytest 9.2.0):
 
 ```text
-15 passed
+17 passed
 ```
 
-Daftar uji otomatis di `tests/test_auth.py` mencakup autentikasi dan hash,
-ganti sandi, sesi, penonaktifan akun, pengelolaan akun, penolakan otorisasi
-backend, pembatalan dan konsistensi stok, seed simulasi, migrasi skema, helper
-pembanding kalender, dan tampilan Dasbor Pimpinan melalui Streamlit AppTest.
+`tests/test_auth.py` mencakup autentikasi dan hash sandi, sesi, penonaktifan
+akun, pengelolaan akun, penolakan otorisasi backend, pembatalan/konsistensi
+stok, seed simulasi, migrasi skema, dan tampilan Dasbor Pimpinan melalui
+Streamlit AppTest. `tests/test_laporan.py` memverifikasi pembanding kalender,
+periode tidak setara, baseline nol, rekap nonbatal, dan isi CSV.

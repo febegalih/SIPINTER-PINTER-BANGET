@@ -5,12 +5,6 @@ from pathlib import Path
 from datetime import date
 
 import database as db
-from laporan import (
-    data_csv_transaksi,
-    perubahan_persen,
-    periode_sebelumnya,
-    ringkasan_keputusan,
-)
 from streamlit.testing.v1 import AppTest
 
 
@@ -156,16 +150,8 @@ class AuthenticationTests(unittest.TestCase):
             )
         )
 
-        rekap = db.rekap_transaksi(date.today(), date.today())
-        self.assertTrue(any(row["status"] == "DIBATALKAN" for row in rekap))
         laporan = db.laporan_transaksi_periode(date.today(), date.today())
         self.assertTrue(any(row["id"] == id_trx for row in laporan))
-        ringkasan = ringkasan_keputusan(laporan)
-        self.assertEqual(ringkasan["transaksi_nonbatal"], 0)
-        self.assertEqual(ringkasan["dikembalikan"], 0)
-        csv_export = data_csv_transaksi(laporan).decode("utf-8-sig")
-        self.assertIn(kode, csv_export)
-        self.assertIn("DIBATALKAN", csv_export)
 
         id_returned, _, _ = db.proses_peminjaman(
             anggota["id"], buku["id"], anggota["no_whatsapp"], date.today(), admin
@@ -328,32 +314,6 @@ class AuthenticationTests(unittest.TestCase):
         )
         inisialisasi_data_simulasi()
         self.assertEqual(db.jumlah_transaksi(), jumlah_awal)
-
-    def test_equal_period_comparison_and_zero_baseline(self):
-        mulai, selesai = date(2026, 12, 1), date(2026, 12, 13)
-        awal_banding, akhir_banding = periode_sebelumnya(mulai, selesai)
-        self.assertEqual(
-            (awal_banding, akhir_banding),
-            (date(2026, 11, 1), date(2026, 11, 13)),
-        )
-        self.assertEqual(
-            periode_sebelumnya(date(2026, 12, 1), date(2026, 12, 31)),
-            (date(2026, 11, 1), date(2026, 11, 30)),
-        )
-        self.assertEqual(
-            periode_sebelumnya(date(2026, 1, 1), date(2026, 1, 31)),
-            (date(2025, 12, 1), date(2025, 12, 31)),
-        )
-        self.assertEqual(
-            periode_sebelumnya(date(2026, 10, 30), date(2026, 10, 31)),
-            (None, None),
-        )
-        self.assertEqual(
-            periode_sebelumnya(date(2026, 11, 25), date(2026, 12, 5)),
-            (None, None),
-        )
-        self.assertIsNone(perubahan_persen(4, 0))
-        self.assertEqual(perubahan_persen(6, 4), 50)
 
     def test_legacy_database_migration_preserves_library_data(self):
         conn = sqlite3.connect(self.test_db_path)

@@ -161,6 +161,35 @@ Tabel `PENGATURAN`, `MASTER_DATA_SYNC`, dan `MIGRASI_AUTENTIKASI` berdiri
 sendiri pada skema saat ini karena tidak memiliki relasi foreign key ke tabel
 lain.
 
+## Relasi foreign key
+
+| Tabel induk (PK) | Tabel anak (FK) | Kardinalitas | Penghapusan induk | Makna |
+|---|---|---|---|---|
+| `pengguna.id` | `sesi_pengguna.id_pengguna` | Satu akun memiliki nol atau satu sesi aktif; satu sesi milik tepat satu akun | `CASCADE` | Sesi dihapus otomatis bersama akun. |
+| `pengguna.id` | `jejak_audit.id_pengguna` | Satu akun dapat tercatat di banyak baris audit; satu baris audit memiliki nol atau satu akun terkait | `NO ACTION`; aplikasi mengosongkan FK lebih dulu saat akun dihapus | Snapshot `username` menjaga audit tetap terbaca. |
+| `peminjam.id` | `transaksi.id_peminjam` | Satu peminjam dapat mempunyai banyak transaksi; satu transaksi mempunyai tepat satu peminjam | `NO ACTION` | Riwayat tidak boleh menunjuk ke peminjam yang tidak ada. |
+| `buku.id` | `transaksi.id_buku` | Satu buku dapat dirujuk banyak transaksi; satu transaksi mempunyai tepat satu buku | `NO ACTION` | Kolom transaksi yang menjadi FK adalah `id_buku`. |
+| `penulis.id` | `buku.id_penulis` | Satu penulis dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penulis | `NO ACTION` | Data penulis katalog. |
+| `penerbit.id` | `buku.id_penerbit` | Satu penerbit dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penerbit | `NO ACTION` | Data penerbit katalog. |
+| `transaksi.id` | `log_whatsapp.id_transaksi` | Satu transaksi dapat mempunyai banyak log pesan; satu log terkait ke tepat satu transaksi | `NO ACTION` | Riwayat notifikasi transaksi. |
+| `buku.id` | `master_buku_ref.id_buku` | Satu buku dipetakan ke nol atau satu referensi master; satu referensi menunjuk tepat satu buku | `CASCADE` | Kode sumber master unik dan relasinya tidak dipakai sebagai riwayat transaksi. |
+
+Kategori bukan relasi FK: `buku.kategori` menyimpan teks nama kategori, sementara
+`kategori_buku.nama_kategori` mempunyai nilai unik. `transaksi.dibuat_oleh` dan
+`transaksi.dibatalkan_oleh` juga bukan relasi FK, sehingga garisnya ditandai
+relasi logis pada diagram.
+
+## Komponen skema untuk kebutuhan UAS
+
+| Komponen | Tabel/kolom aktual | Tujuan |
+|---|---|---|
+| Akun dan peran | `pengguna` (`username`, `password_hash`, `role`, `aktif`) | Autentikasi sandi hash dan pemisahan tugas Petugas/Kepala/Pimpinan. |
+| Sesi | `sesi_pengguna` | Token sesi disimpan dalam bentuk hash, mendukung logout dan pencabutan sesi. |
+| Jejak aktivitas | `jejak_audit` | Mencatat aksi akun dan waktu aktivitas. |
+| Jejak transaksi | `transaksi.dibuat_oleh*`, `dibatalkan_oleh*`, `dibatalkan_pada`, `alasan_pembatalan` | Menyimpan pembuat, pembatal, waktu, dan alasan tanpa hapus fisik transaksi. |
+| Konsistensi stok | `buku.stok_total`, `buku.stok_tersedia`, `transaksi.status` | Backend mengurangi stok saat pinjam dan memulihkan stok sesuai status saat pembatalan/pengembalian. |
+| Pelaporan | `laporan.py` dan data `transaksi` | Menghasilkan KPI periode, pembanding kalender, dan CSV dari baris transaksi. |
+
 ## Kamus data ringkas
 
 | Tabel | Fungsi |

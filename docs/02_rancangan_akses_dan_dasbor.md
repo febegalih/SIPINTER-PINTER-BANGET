@@ -121,8 +121,9 @@ ditelusuri; untuk merekonsiliasi KPI periode, keluarkan baris berstatus
 `DIBATALKAN`. Jumlah transaksi nonbatal yang tersisa harus sama dengan kartu
 “Peminjaman nonbatal”. Jumlah per status nonbatal harus sama dengan batang
 grafik dan kartu pengembalian; jumlah `total_denda` nonbatal harus sama dengan
-kartu denda. Rekonsiliasi ini diuji pada `tests/test_auth.py` dan perlu
-dilengkapi bukti unduhan dari UI.
+kartu denda. Logika ringkasan dan CSV diuji pada
+`tests/test_laporan.py::test_summary_excludes_cancelled_but_csv_retains_audit_row`;
+bukti unduhan dari UI masih perlu dilengkapi.
 
 Semua baris seed menggunakan identitas peminjam simulasi. Jangan mengisi
 repositori atau deployment dengan data pemustaka nyata.
