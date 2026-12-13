@@ -3,6 +3,8 @@
 Gunakan akun demo yang dicantumkan di README hanya pada database simulasi.
 Setiap pemilik akun dapat membuka **Ganti Password** di sidebar.
 
+**Aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
+
 ## Petugas Operasional
 
 1. Masuk dengan akun `petugas.demo`.
@@ -30,6 +32,5 @@ Setiap pemilik akun dapat membuka **Ganti Password** di sidebar.
 
 ## Tangkapan layar
 
-Belum ada tangkapan layar aplikasi live yang dapat diverifikasi. Tambahkan
-gambar dari deployment final ke `screenshot/` dan cantumkan URL deployment
-sebelum pengumpulan; jangan gunakan tangkapan layar yang berisi data nyata.
+Tangkapan layar dari alur aplikasi live masih perlu ditambahkan ke `screenshot/`
+setelah diverifikasi oleh kelompok. Jangan gunakan gambar yang berisi data nyata.

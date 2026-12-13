@@ -19,7 +19,7 @@ deployment publik dan beberapa langkah UI manual tetap perlu dilengkapi.
 | 12 | Pembanding tidak memiliki transaksi | Pilih periode dengan pembanding kosong | Tampilkan keterangan; tidak membagi nol atau mengarang persentase | Helper mengembalikan tidak ada persentase untuk pembanding nol | Lulus logika otomatis; pesan UI perlu demo — `test_equal_period_comparison_and_zero_baseline` |
 | 13 | Database SQLite belum ada | Jalankan `python seed_simulasi.py` | Tiga akun simulasi dan transaksi lintas periode dibuat; pengulangan tidak menggandakan | Tiga peran, 15+ transaksi, ≥3 bulan, dan idempotensi terverifikasi | Lulus otomatis — `test_seed_creates_simulated_accounts_and_periods_idempotently` |
 | 14 | Clone baru dan Python 3.12 | Pasang requirements, jalankan `python -m pytest -q`, lalu Streamlit | Instalasi dan pytest berhasil; app dapat dimulai | Virtualenv dibuat dari requirements; 15 tes lulus | Lulus lokal — `15 passed`; belum ada bukti komputer anggota lain |
-| 15 | URL aplikasi publik | Buka mode incognito, login ketiga peran, unduh CSV | Tidak ada traceback; alur dan CSV dapat diuji publik | Belum tersedia | Belum lulus — URL deployment belum diberikan |
+| 15 | URL aplikasi publik tercantum di README | Buka https://sipinter-perpustakaan.streamlit.app/ dalam mode incognito, login ketiga peran, unduh CSV | Tidak ada traceback; alur dan CSV dapat diuji publik | Belum terverifikasi saat dokumentasi diperbarui | Perlu uji langsung kelompok; akses dari lingkungan ini gagal karena DNS tidak dapat menyelesaikan hostname |
 
 Uji manual dan deployment belum lulus sebelum bukti ditambahkan. Lengkapi
 tanggal, perangkat/lingkungan, status, dan tangkapan layar yang hanya memuat

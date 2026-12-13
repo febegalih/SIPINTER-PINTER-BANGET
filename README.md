@@ -3,17 +3,16 @@
 SIPINTER membantu perpustakaan mencatat peminjaman, pengembalian, denda, dan
 prioritas keterlambatan dengan hak akses terpisah.
 
-**Aplikasi live:** belum tersedia. Tautan Streamlit Community Cloud perlu
-ditambahkan setelah deployment dan pemeriksaan akses publik.
+**Aplikasi live:** [SIPINTER di Streamlit Community Cloud](https://sipinter-perpustakaan.streamlit.app/)
 
 ## Anggota kelompok
 
 | Nama | NIM | Tanggung jawab tim |
 |---|---|---|
-| Febe Galih A. | 4.52.24.3.10 | Perlu dikonfirmasi kelompok |
-| Saffa Adeline | 4.52.24.3.24 | Perlu dikonfirmasi kelompok |
-| Talitha Dafa A. | 4.52.24.3.27 | Perlu dikonfirmasi kelompok |
-| Windi Aprilia S. | 4.52.24.3.28 | Perlu dikonfirmasi kelompok |
+| Febe Galih A. | 4.52.24.3.10 | Ketua tim; koordinasi proyek, analisis proses bisnis dan akses/KPI, integrasi fitur, serta kesiapan rilis |
+| Saffa Adeline | 4.52.24.3.24 | Skema dan pengelolaan database, keamanan akun, serta otorisasi sisi server |
+| Talitha Dafa A. | 4.52.24.3.27 | Antarmuka Streamlit, alur operasional multi-peran, dasbor keputusan, dan ekspor CSV |
+| Windi Aprilia S. | 4.52.24.3.28 | Pengujian pytest dan black-box, dokumentasi pengguna/pengujian, serta dukungan deployment |
 
 ## Peran dan akun demo
 
@@ -76,9 +75,8 @@ assets/                Logo dan stylesheet
 
 ## Status kelengkapan UAS
 
-Repository berisi dokumentasi rancangan dan skenario uji, tetapi kelompok
-masih perlu mengisi pembagian tanggung jawab anggota, melengkapi bukti uji
-manual/tangkapan layar, menambahkan URL live setelah deployment, dan
-memverifikasi catatan evaluasi UTS dengan dosen. Repository tidak mengandung
-berkas database atau data peminjam nyata. Uji otomatis terakhir di lingkungan
-Python 3.12: `15 passed`.
+URL live sudah dicantumkan; akses publik dan demo end-to-end tetap perlu
+diperiksa oleh kelompok sebelum pengumpulan. Bukti tangkapan layar dan
+verifikasi catatan evaluasi UTS juga perlu dilengkapi bersama kelompok/dosen.
+Repository tidak mengandung berkas database atau data peminjam nyata. Uji
+otomatis terakhir di lingkungan Python 3.12: `15 passed`.
