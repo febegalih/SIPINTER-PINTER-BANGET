@@ -1,7 +1,8 @@
 # ERD dan Kamus Data SIPINTER
 
 ERD ini mengikuti definisi tabel pada `SKEMA` di `database.py`. Diagram dapat
-dirender langsung oleh GitHub karena menggunakan Mermaid.
+dirender langsung oleh GitHub karena menggunakan Mermaid. Skema berisi 14
+tabel dan 8 foreign key yang dideklarasikan SQLite.
 
 ```mermaid
 erDiagram
@@ -145,6 +146,11 @@ ke `TRANSAKSI` harus menuju `TRANSAKSI.id_buku`; sementara `dibuat_oleh` dan
 `dibatalkan_oleh` bukan foreign key database. `BUKU.kategori` menyimpan nama
 kategori, bukan `KATEGORI_BUKU.id`.
 
+`id` adalah primary key yang unik **di dalam tabel tempat kolom itu berada**.
+Dengan demikian `PENGGUNA.id = 1` dan `BUKU.id = 1` boleh muncul bersamaan;
+keduanya tidak bertabrakan. Foreign key selalu menunjuk pasangan tabel dan
+kolom yang spesifik, misalnya `TRANSAKSI.id_buku -> BUKU.id`.
+
 `JEJAK_AUDIT.id_pengguna` adalah foreign key nullable. Jika akun dihapus,
 kode aplikasi mengosongkan referensi pengguna tersebut agar riwayat audit
 tetap tersimpan. Kolom `dibuat_oleh` dan `dibatalkan_oleh` pada transaksi
@@ -172,6 +178,29 @@ lain.
 | `master_buku_ref` | Pemetaan kode sumber katalog ke baris buku; `id_buku` unik dan memiliki FK ke `buku`. |
 | `migrasi_autentikasi` | Penanda versi migrasi autentikasi yang sudah diterapkan. |
 
+## Kamus data kolom
+
+`PK` unik per tabel; `FK` hanya dicantumkan bila dideklarasikan di SQLite;
+`UNIQUE` berarti constraint unik. Kolom yang tidak ditandai nullable adalah
+`NOT NULL` pada skema.
+
+| Tabel | Kolom (tipe; kunci/nullable/default penting) |
+|---|---|
+| `pengguna` | `id` INTEGER PK; `username` TEXT UNIQUE NOT NULL; `password_hash` TEXT NOT NULL; `role` TEXT NOT NULL, CHECK `kepala/petugas/pimpinan`; `aktif` INTEGER NOT NULL DEFAULT 1, CHECK 0/1; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
+| `sesi_pengguna` | `id_pengguna` INTEGER PK, FK → `pengguna.id` ON DELETE CASCADE; `token_hash` TEXT UNIQUE NOT NULL; `dibuat_pada`, `aktivitas_terakhir` REAL NOT NULL. |
+| `jejak_audit` | `id` INTEGER PK; `id_pengguna` INTEGER nullable FK → `pengguna.id`; `username`, `aksi`, `entitas` TEXT NOT NULL; `id_entitas` INTEGER nullable; `rincian` TEXT nullable; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
+| `peminjam` | `id` INTEGER PK; `nim` TEXT UNIQUE NOT NULL; `nama`, `program_studi`, `jurusan`, `kelas`, `no_whatsapp` TEXT NOT NULL. Data seed memakai identitas sintetis. |
+| `buku` | `id` INTEGER PK; `kode_buku` TEXT UNIQUE NOT NULL; `isbn`, `judul`, `kategori` TEXT NOT NULL; `id_penulis` INTEGER NOT NULL FK → `penulis.id`; `id_penerbit` INTEGER NOT NULL FK → `penerbit.id`; `tahun_terbit` INTEGER NOT NULL; `stok_total`, `stok_tersedia` INTEGER NOT NULL DEFAULT 0. `kategori` bukan FK. |
+| `transaksi` | `id` INTEGER PK; `kode_transaksi` TEXT UNIQUE NOT NULL; `id_peminjam` INTEGER NOT NULL FK → `peminjam.id`; `id_buku` INTEGER NOT NULL FK → `buku.id`; `tanggal_pinjam`, `tanggal_tenggat` TEXT NOT NULL; `jumlah_perpanjang` INTEGER NOT NULL DEFAULT 0; `tanggal_kembali` TEXT nullable; `hari_terlambat`, `total_denda`, `denda_lunas` INTEGER NOT NULL DEFAULT 0; `status` TEXT NOT NULL DEFAULT `DIPINJAM`; `dibuat_oleh`, `dibatalkan_oleh` INTEGER nullable (relasi logis); `dibuat_oleh_nama`, `dibatalkan_oleh_nama`, `dibatalkan_pada`, `alasan_pembatalan` TEXT nullable. |
+| `log_whatsapp` | `id` INTEGER PK; `id_transaksi` INTEGER NOT NULL FK → `transaksi.id`; `jenis`, `no_tujuan`, `isi_pesan`, `status`, `waktu_kirim` TEXT NOT NULL. |
+| `kategori_buku` | `id` INTEGER PK; `nama_kategori`, `kode` TEXT UNIQUE NOT NULL. |
+| `penulis` | `id` INTEGER PK; `nama_penulis` TEXT UNIQUE NOT NULL. |
+| `penerbit` | `id` INTEGER PK; `nama_penerbit` TEXT UNIQUE NOT NULL. |
+| `pengaturan` | `id` INTEGER PK CHECK `id = 1`; `lama_pinjam` INTEGER NOT NULL DEFAULT 7; `maks_perpanjang` INTEGER NOT NULL DEFAULT 1; `tarif_denda_per_hari` INTEGER NOT NULL DEFAULT 1000; `token_whatsapp` TEXT nullable DEFAULT string kosong. |
+| `master_data_sync` | `sumber` TEXT PK; `checksum` TEXT NOT NULL. |
+| `master_buku_ref` | `kode_sumber` TEXT PK; `id_buku` INTEGER NOT NULL UNIQUE FK → `buku.id` ON DELETE CASCADE. |
+| `migrasi_autentikasi` | `versi` TEXT PK; `diterapkan_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
+
 Database menggunakan SQLite. Nilai tanggal disimpan sebagai `TEXT`, sedangkan
 waktu sesi (`sesi_pengguna.dibuat_pada` dan `aktivitas_terakhir`) memakai
 `REAL` berupa timestamp.
@@ -179,3 +208,44 @@ waktu sesi (`sesi_pengguna.dibuat_pada` dan `aktivitas_terakhir`) memakai
 Pembatalan transaksi tidak menghapus baris transaksi. Sistem menyimpan akun
 atau snapshot nama pembatal, waktu pembatalan, dan alasan; stok dikembalikan
 jika transaksi yang dibatalkan masih berstatus pinjaman aktif.
+
+## Aturan bisnis dan penjaganya
+
+| Aturan | Constraint database | Validasi aplikasi/backend |
+|---|---|---|
+| Login menggunakan hash, bukan sandi teks biasa | `pengguna.password_hash` wajib | `hash_password` menggunakan PBKDF2-HMAC-SHA256; login hanya menerima akun aktif. |
+| Peran diakui sistem | Tidak ada nilai role di luar CHECK | Pembuatan akun hanya menerima `petugas`, `kepala`, `pimpinan`; fungsi tulis memeriksa peran terbaru dari DB. |
+| Transaksi merujuk peminjam dan buku yang ada | FK `transaksi.id_peminjam`, `transaksi.id_buku` | `proses_peminjaman` memeriksa status pinjaman aktif dan stok. |
+| Stok tidak negatif saat meminjam | Tidak ada CHECK stok nonnegatif | `proses_peminjaman` mengurangi stok bersyarat dan membatalkan transaksi DB jika gagal. |
+| Pembatalan menyimpan jejak dan tidak menghapus transaksi | Kolom pembatal nullable; tidak ada operasi delete transaksi | `batalkan_transaksi` hanya mengizinkan Kepala aktif, wajib alasan, mencatat akun/nama/waktu, dan memulihkan stok jika masih dipinjam dalam transaksi DB. |
+| Pimpinan tidak boleh menulis data bisnis | Tidak ada CHECK peran per tabel | Fungsi tulis menolak peran yang tidak berhak; menu Pimpinan hanya Dasbor Keputusan dan Laporan. |
+| Satu akun memiliki paling banyak satu sesi aktif | PK `sesi_pengguna.id_pengguna` | Login baru mengganti sesi lama; sesi kedaluwarsa atau akun nonaktif ditolak. |
+
+## Pemeriksaan kesesuaian skema
+
+Jalankan pemeriksaan ini setelah inisialisasi database untuk melihat kolom dan
+foreign key aktual; cocokkan hasilnya dengan ERD di atas.
+
+```python
+import database as db
+
+db.inisialisasi()
+conn = db.koneksi()
+try:
+    tabel = conn.execute(
+        "SELECT name FROM sqlite_master "
+        "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    )
+    for (nama,) in tabel:
+        kolom = conn.execute(f"PRAGMA table_info({nama})").fetchall()
+        foreign_keys = conn.execute(
+            f"PRAGMA foreign_key_list({nama})"
+        ).fetchall()
+        print(nama, [row["name"] for row in kolom])
+        print([
+            f'{row["from"]} -> {row["table"]}.{row["to"]}'
+            for row in foreign_keys
+        ])
+finally:
+    conn.close()
+```

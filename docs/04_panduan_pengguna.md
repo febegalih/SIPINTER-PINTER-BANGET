@@ -1,36 +1,178 @@
 # Panduan Pengguna SIPINTER
 
-Gunakan akun demo yang dicantumkan di README hanya pada database simulasi.
-Setiap pemilik akun dapat membuka **Ganti Password** di sidebar.
+SIPINTER adalah sistem simulasi administrasi perpustakaan untuk katalog,
+anggota, peminjaman, pengembalian, denda, dan laporan.
 
-**Aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
+**URL aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
 
-## Petugas Operasional
+Tautan di atas diberikan oleh kelompok. Status akses dan alur end-to-end live
+perlu diperiksa oleh kelompok dari browser publik sebelum pengumpulan.
 
-1. Masuk dengan akun `petugas.demo`.
-2. Gunakan Dashboard dan menu Buku/Anggota untuk melihat kondisi operasional.
-3. Catat peminjaman melalui **Peminjaman**; catat pengembalian melalui
-   **Pengembalian**.
-4. Gunakan **Transaksi** untuk melihat riwayat. Petugas tidak dapat mengubah
-   master, mengelola akun, atau membatalkan transaksi.
+## 1. Akun demo dan peran
 
-## Kepala Perpustakaan
+Untuk instalasi database kosong, akun dibuat oleh `seed_simulasi.py` saat
+aplikasi mulai. Kredensial berikut hanya untuk data demo:
 
-1. Masuk dengan akun `kepala.demo`.
-2. Kelola akun di **Pengguna** dan data katalog melalui menu master.
-3. Buka riwayat transaksi, pilih transaksi, lalu gunakan aksi pembatalan dan
-   isi alasan. Pembatalan tidak menghapus catatan transaksi.
-4. Periksa kembali status, stok, pembuat, pembatal, waktu, dan alasan.
+| Peran | Username | Sandi simulasi | Tanggung jawab |
+|---|---|---|---|
+| Petugas Operasional | `petugas.demo` | `SimulasiPetugas2026!` | Melihat data kerja; mencatat peminjaman dan pengembalian. |
+| Kepala Perpustakaan | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master dan akun; membatalkan transaksi dengan alasan. |
+| Pimpinan | `pimpinan.demo` | `SimulasiPimpinan2026!` | Membaca Dasbor Keputusan dan Laporan/CSV. |
 
-## Pimpinan
+Semua peran dapat mengganti sandi sendiri dari sidebar. Sandi minimum
+12 karakter dan disimpan sebagai hash. Ganti sandi demo jika aplikasi akan
+dipakai di lingkungan selain data simulasi.
 
-1. Masuk dengan akun `pimpinan.demo`.
-2. Buka **Dasbor Keputusan** untuk memilih periode, membaca KPI, pembanding,
-   grafik, prioritas, dan rekomendasi tindak lanjut.
-3. Unduh CSV periode untuk menelusuri baris transaksi. Menu ini bersifat
-   baca-saja untuk data bisnis.
+## 2. Menu menurut peran
 
-## Tangkapan layar
+| Peran | Menu bisnis |
+|---|---|
+| Petugas | Dashboard, Peminjaman, Pengembalian, Transaksi, Denda, Buku, Anggota, Penulis, Penerbit, Kategori |
+| Kepala | Dashboard, Peminjaman, Pengembalian, Transaksi, Denda, Laporan, Buku, Anggota, Penulis, Penerbit, Kategori, Pengguna |
+| Pimpinan | Dasbor Keputusan, Laporan |
 
-Tangkapan layar dari alur aplikasi live masih perlu ditambahkan ke `screenshot/`
-setelah diverifikasi oleh kelompok. Jangan gunakan gambar yang berisi data nyata.
+Menu ganti sandi dan tombol Keluar tersedia di sidebar setelah login. Petugas
+tidak dapat mengubah data master atau membatalkan transaksi. Pimpinan tidak
+dapat melakukan transaksi maupun mengelola akun. Pembatasan tindakan tulis
+juga diperiksa backend, bukan hanya melalui tampilan menu.
+
+## 3. Masuk, ganti sandi, dan keluar
+
+1. Buka URL live atau jalankan aplikasi lokal sesuai langkah di README.
+2. Pada halaman SIPINTER, isi **Username** dan **Password**, lalu tekan
+   **Masuk**.
+3. Jika kredensial tidak cocok atau akun tidak aktif, login ditolak.
+4. Untuk mengganti sandi, buka **Ganti Password** di sidebar; isi sandi lama,
+   sandi baru, dan konfirmasi sandi baru, lalu simpan.
+5. Tekan **Keluar** untuk mengakhiri sesi. Sistem membatalkan token sesi di
+   server.
+
+Jika database lokal belum memiliki akun, seed membuat akun simulasi. Untuk
+uji mulai dari DB kosong, gunakan clone atau folder kerja baru yang tidak
+memiliki `perpustakaan.db`, lalu jalankan `python seed_simulasi.py` atau
+`streamlit run app.py`.
+
+## 4. Petugas Operasional
+
+### Melihat data
+
+- **Dashboard** menampilkan kondisi stok dan daftar pinjaman aktif yang dapat
+  diprioritaskan.
+- **Buku**, **Anggota**, **Penulis**, **Penerbit**, dan **Kategori** dapat
+  digunakan untuk melihat data master. Menu ini tidak memberikan izin ubah
+  master kepada Petugas.
+- **Transaksi** menampilkan riwayat; cari dengan kode transaksi, nama/NIM
+  simulasi, kode buku, atau judul. Filter tersedia menurut status dan kategori.
+- **Denda** menampilkan transaksi yang telah dikembalikan dengan denda lunas.
+
+### Mencatat peminjaman
+
+1. Buka **Peminjaman Buku**.
+2. Pilih anggota dan buku yang tersedia; lengkapi nomor WhatsApp simulasi bila
+   diperlukan.
+3. Tekan tombol pemrosesan peminjaman.
+4. Sistem membuat transaksi berstatus `DIPINJAM`, mengurangi stok satu, dan
+   menyimpan akun Petugas sebagai pembuat.
+5. Buka detail transaksi untuk memeriksa bukti peminjaman.
+
+### Mencatat pengembalian
+
+1. Buka **Pengembalian Buku** dan cari NIM simulasi atau kode transaksi.
+2. Periksa tenggat dan denda yang tampil.
+3. Tekan **Proses Pengembalian & Lunas Denda**.
+4. Sistem mengubah status menjadi `DIKEMBALIKAN`, mengisi tanggal kembali,
+   menandai denda lunas, memulihkan stok, dan mencatat aktivitas Petugas.
+
+Petugas tidak dapat membatalkan atau mengoreksi transaksi yang sudah dicatat.
+Jika terjadi kesalahan, minta Kepala Perpustakaan meninjau dan membatalkan
+transaksi dengan alasan.
+
+## 5. Kepala Perpustakaan
+
+Kepala memiliki menu Petugas serta **Laporan** dan **Pengguna**.
+
+### Mengelola data master
+
+1. Buka tabel yang ingin diperbarui, misalnya **Data Buku** atau
+   **Data Anggota**.
+2. Gunakan tombol tambah, ubah, atau hapus yang disediakan.
+3. Isi nilai yang diminta dan simpan. Aksi perubahan dicatat pada jejak audit.
+4. Data master yang terkait riwayat transaksi dapat dibatasi untuk mencegah
+   putusnya referensi transaksi.
+
+### Membatalkan transaksi
+
+1. Buka **Transaksi**, cari kode, kemudian buka detail transaksi.
+2. Pada bagian **Pembatalan Transaksi**, masukkan alasan yang dapat ditinjau.
+3. Tekan **Batalkan Nota**.
+4. Transaksi tidak dihapus. Status menjadi `DIBATALKAN`; data pembuat,
+   pembatal, waktu, dan alasan tersimpan. Jika pinjaman masih aktif, stok
+   dipulihkan.
+5. Buka kembali detail untuk memeriksa pesan pembatalan dan riwayat.
+
+Alasan kosong, transaksi yang sudah dibatalkan, atau status yang tidak
+didukung akan ditolak.
+
+### Mengelola akun
+
+1. Buka **Pengguna**.
+2. Buat akun baru dengan username, sandi, konfirmasi, dan peran yang sesuai.
+3. Untuk mengganti akses, gunakan fungsi reset sandi, nonaktif/aktif, atau
+   hapus akun yang tersedia.
+4. Akun nonaktif tidak dapat login dan sesi aktifnya dicabut. Jejak audit
+   disimpan meski akun dihapus.
+
+Hanya Kepala aktif yang boleh mengelola akun.
+
+## 6. Pimpinan: Dasbor Keputusan dan laporan
+
+Pimpinan mendapat akses baca untuk data bisnis dan tidak mendapat menu
+peminjaman, pengembalian, master, atau pengelolaan akun.
+
+### Membaca Dasbor Keputusan
+
+1. Buka **Dasbor Keputusan**.
+2. Pilih **Awal periode** dan **Akhir periode**.
+3. Baca KPI:
+   - **Peminjaman nonbatal**: semua transaksi pada periode selain
+     `DIBATALKAN`.
+   - **Peminjaman dikembalikan**: transaksi berstatus `DIKEMBALIKAN`.
+   - **Total denda tercatat**: jumlah denda pada transaksi nonbatal.
+   - **Transaksi berstatus terlambat**: kondisi saat ini, tidak berubah saat
+     filter periode diganti.
+4. Grafik batang membandingkan transaksi `DIPINJAM`, `TERLAMBAT`, dan
+   `DIKEMBALIKAN`. Tabel prioritas menampilkan paling banyak 10 transaksi
+   terlambat, dimulai dari keterlambatan/denda terbesar.
+5. Bila periode kosong, pesan periode kosong ditampilkan. Bila tidak ada
+   tanggal pembanding setara atau nilai pembanding nol, persentase perubahan
+   tidak ditampilkan.
+6. Tekan **Unduh CSV periode** untuk mengunduh transaksi pada rentang tanggal.
+   CSV juga menyimpan baris batal sebagai riwayat; keluarkan status
+   `DIBATALKAN` saat mencocokkan KPI nonbatal.
+
+Pembanding tanggal kalender yang sama di bulan sebelumnya: rentang
+1–13 Desember dibandingkan dengan 1–13 November; satu bulan penuh
+dibandingkan dengan satu bulan penuh sebelumnya. Jika tidak ada rentang
+kalender setara, aplikasi menyatakan pembanding tidak tersedia.
+
+### Laporan
+
+Menu **Laporan** menyediakan ringkasan status dan tabel transaksi periode
+beserta tombol **Unduh Laporan CSV**. Untuk mengecek angka, jumlahkan
+transaksi nonbatal sesuai periode dan bandingkan dengan KPI; baris batal pada
+CSV tetap ditampilkan untuk keterlacakan, bukan sebagai peminjaman aktif.
+
+## 7. Data simulasi dan privasi
+
+Seed membuat katalog dan identitas anggota fiktif serta transaksi aktif,
+selesai, terlambat, dan batal lintas beberapa bulan. Gunakan data seed untuk
+demo/pengujian. Jangan memasukkan nama, nomor kontak, NIM, transaksi, sandi,
+atau data pribadi nyata ke screenshot maupun repository publik.
+
+## 8. Tangkapan layar
+
+Belum ada tangkapan layar verifikasi yang disediakan. Sebelum pengumpulan,
+tambahkan screenshot simulasi ke folder `screenshot/`, setidaknya untuk:
+login/akun demo, Petugas mencatat transaksi, Kepala membatalkan transaksi
+dengan alasan dan jejaknya, serta Dasbor Pimpinan dan unduhan CSV. Jangan
+menampilkan sandi akun atau data nyata.

@@ -1,26 +1,84 @@
-# Skenario Black-box dan Hasil Pengujian
+# Hasil Pengujian SIPINTER
 
-Hasil lokal terakhir: `python -m pytest -q` — **15 passed**. Pengujian
-deployment publik dan beberapa langkah UI manual tetap perlu dilengkapi.
+## 1. Ringkasan
 
-| No. | Kondisi awal | Langkah / input | Hasil diharapkan | Hasil aktual | Status / bukti |
-|---:|---|---|---|---|---|
-| 1 | Database seed, akun aktif | Login `petugas.demo` dengan sandi benar | Login berhasil sebagai Petugas | Login valid diuji melalui AppTest | Lulus otomatis — `test_login_logout_and_sessions_are_isolated` |
-| 2 | Database seed | Login dengan sandi salah | Ditolak, pesan generik, sandi tidak disimpan di sesi | Penolakan pesan salah sandi diverifikasi | Lulus otomatis — `test_login_logout_and_sessions_are_isolated` |
-| 3 | Pengguna sudah login | Ganti sandi dengan sandi lama benar dan sandi baru sesuai | Hash berubah, sandi lama ditolak, sesi lama dicabut | Hash dan autentikasi sandi lama/baru terverifikasi | Lulus otomatis — `test_password_change_and_audit` |
-| 4 | Tiga akun demo tersedia | Masuk bergantian sebagai Petugas, Kepala, Pimpinan | Menu sesuai matriks; Pimpinan hanya dapat membaca dasbor/laporan | Menu Pimpinan dibatasi; alur Petugas/Kepala diuji dengan AppTest | Lulus otomatis terbatas — `test_pimpinan_dashboard_is_read_only_and_renders`, `test_login_logout_and_sessions_are_isolated` |
-| 5 | Ada transaksi aktif; akun Petugas/Pimpinan | Akun → batalkan transaksi → penolakan; bandingkan stok/status | Ditolak backend dan data tetap sama | Peran Petugas dan Pimpinan palsu ditolak; master tetap sama | Lulus otomatis — `test_cancellation_reverses_stock_and_is_audited` |
-| 6 | Buku tersedia dan anggota simulasi | Petugas → catat peminjaman → Kepala → batalkan dengan alasan | Transaksi tetap tersimpan; stok dipulihkan; pembuat/pembatal/waktu/alasan tercatat | Stok dan kolom jejak transaksi diverifikasi | Lulus otomatis — `test_cancellation_reverses_stock_and_is_audited` |
-| 7 | Kepala login | Kepala → Pengguna → buat akun dengan peran valid | Akun hash tersimpan dan dapat login | Pembuatan, reset, nonaktif, dan penghapusan akun diuji | Lulus otomatis — `test_login_logout_and_sessions_are_isolated`, `test_kepala_can_reset_another_users_password_and_revoke_session`, `test_kepala_can_delete_user_and_audit_history_is_preserved` |
-| 8 | Riwayat audit tersedia | Kepala → Laporan → Jejak Audit | Aksi, pelaku, waktu, entitas dan rincian terlihat | Jejak audit database diverifikasi; tampilan UI belum diuji manual | Sebagian — `tests/test_auth.py`; perlu bukti screenshot |
-| 9 | Periode memuat transaksi aktif dan batal | Bandingkan KPI/grafik dengan CSV | Baris sumber sama; transaksi batal tidak dihitung sebagai nilai aktif | Rekap mengecualikan batal; ekspor CSV menyertakan riwayat status | Lulus otomatis pada rekap/CSV — `test_cancellation_reverses_stock_and_is_audited`; visual chart perlu demo |
-| 10 | Periode terisi dan periode sebelumnya terisi | Ubah tanggal periode | KPI periode dan pembanding berubah; KPI kondisi saat ini tetap | Jangka pembanding setara diuji; interaksi filter dan kondisi tetap perlu demo | Sebagian — `test_equal_period_comparison_and_zero_baseline` |
-| 11 | Pilih tanggal tanpa transaksi | Buka Dasbor Keputusan | Pesan periode kosong; angka tidak dibuat-buat | Logika empty-state tersedia; belum diverifikasi melalui UI | Perlu verifikasi manual |
-| 12 | Pembanding tidak memiliki transaksi | Pilih periode dengan pembanding kosong | Tampilkan keterangan; tidak membagi nol atau mengarang persentase | Helper mengembalikan tidak ada persentase untuk pembanding nol | Lulus logika otomatis; pesan UI perlu demo — `test_equal_period_comparison_and_zero_baseline` |
-| 13 | Database SQLite belum ada | Jalankan `python seed_simulasi.py` | Tiga akun simulasi dan transaksi lintas periode dibuat; pengulangan tidak menggandakan | Tiga peran, 15+ transaksi, ≥3 bulan, dan idempotensi terverifikasi | Lulus otomatis — `test_seed_creates_simulated_accounts_and_periods_idempotently` |
-| 14 | Clone baru dan Python 3.12 | Pasang requirements, jalankan `python -m pytest -q`, lalu Streamlit | Instalasi dan pytest berhasil; app dapat dimulai | Virtualenv dibuat dari requirements; 15 tes lulus | Lulus lokal — `15 passed`; belum ada bukti komputer anggota lain |
-| 15 | URL aplikasi publik tercantum di README | Buka https://sipinter-perpustakaan.streamlit.app/ dalam mode incognito, login ketiga peran, unduh CSV | Tidak ada traceback; alur dan CSV dapat diuji publik | Belum terverifikasi saat dokumentasi diperbarui | Perlu uji langsung kelompok; akses dari lingkungan ini gagal karena DNS tidak dapat menyelesaikan hostname |
+| Hal | Hasil |
+|---|---|
+| Lingkungan uji otomatis | Python 3.12.3, Streamlit 1.68.0, pandas 3.1.2, pytest 9.2.0; virtualenv dibuat dari `requirements.txt`; Streamlit AppTest dan SQLite sementara |
+| Berkas uji | `tests/test_auth.py` |
+| Hasil pytest | 15 passed (lihat keluaran uji dan perintah pada Bagian 4) |
+| Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
+| URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
+| Bukti tangkapan layar | Belum ditambahkan; jangan mengisi kolom bukti dengan gambar yang belum diambil |
 
-Uji manual dan deployment belum lulus sebelum bukti ditambahkan. Lengkapi
-tanggal, perangkat/lingkungan, status, dan tangkapan layar yang hanya memuat
-data simulasi.
+Tabel berikut adalah matriks skenario black-box SIPINTER, bukan klaim bahwa
+semua alur manual sudah diuji. Kolom hasil dan status membedakan cakupan pytest
+dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
+
+## 2. Skenario uji
+
+| ID | Kondisi awal | Langkah / input | Hasil yang diharapkan | Hasil aktual | Status / bukti |
+|---|---|---|---|---|---|
+| B01 | Database kosong | Inisialisasi SQLite; jalankan seed simulasi | Tabel master tersedia dan akun demo dapat dibuat | Inisialisasi DB kosong teruji; seed membuat data sesuai uji seed | Otomatis lulus — `test_fresh_database_initialization_handles_nested_transactions`, `test_seed_creates_simulated_accounts_and_periods_idempotently` |
+| B02 | Akun demo aktif | Login dengan sandi benar | Login sukses dan peran akun terbaca | Login sukses diuji melalui AppTest | Otomatis lulus — `test_login_logout_and_sessions_are_isolated` |
+| B03 | Akun demo aktif | Login dengan sandi salah | Ditolak dengan pesan generik; tidak mendapat sesi | Penolakan dan pesan login diuji melalui AppTest | Otomatis lulus — `test_login_logout_and_sessions_are_isolated` |
+| B04 | Belum ada akun | Buat akun Kepala awal, lalu coba buat Kepala awal kedua | Pembuatan kedua ditolak | Akun pertama dapat dibuat sekali; pembuatan kedua menimbulkan `ValueError` | Otomatis lulus — `test_initial_admin_can_only_be_created_once` |
+| B05 | Akun ada di database sementara | Periksa nilai hash dan login | Sandi tidak tersimpan sebagai teks biasa; login benar diterima dan salah ditolak | Hash berawalan `pbkdf2_sha256$`; sandi benar/salah diverifikasi | Otomatis lulus — `test_password_hash_and_authentication` |
+| B06 | Pengguna sudah login | Ganti sandi memakai sandi lama benar, lalu coba sandi lama dan baru | Sandi lama ditolak; sandi baru diterima; jejak audit tercatat | Perubahan hash, autentikasi, dan audit terverifikasi | Otomatis lulus — `test_password_change_and_audit` |
+| B07 | Tiga akun seed tersedia | Buka aplikasi sebagai Pimpinan | Pimpinan mendapat Dasbor Keputusan dan Laporan, bukan menu tulis/kelola akun | AppTest memastikan halaman keputusan muncul dan menu operasional/akun tidak muncul | Otomatis lulus untuk tampilan — `test_pimpinan_dashboard_is_read_only_and_renders` |
+| B08 | Transaksi baru dibuat | Petugas mencatat peminjaman buku yang tersedia | Status menjadi `DIPINJAM`; stok buku berkurang satu; pembuat tercatat | Fungsi transaksi/stock dipakai oleh skenario pembatalan dan status awal terverifikasi | Otomatis lulus sebagai bagian alur — `test_cancellation_reverses_stock_and_is_audited` |
+| B09 | Ada transaksi aktif | Petugas mencoba membatalkan transaksi dengan alasan | Ditolak backend; status dan stok tidak berubah | Fungsi melempar `PermissionError`; transaksi tetap aktif | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B10 | Ada transaksi aktif; akun Pimpinan dibuat | Pimpinan mencoba membatalkan transaksi | Ditolak backend; status dan stok tidak berubah | Pimpinan ditolak, termasuk actor palsu yang mengaku sebagai Kepala | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B11 | Ada buku dan anggota | Pimpinan mencoba `UPDATE buku` melalui fungsi tulis `database.x` | Ditolak sebelum database berubah | `PermissionError`; nilai stok sesudah sama dengan sebelum | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B12 | Transaksi aktif | Kepala membatalkan transaksi dengan alasan kosong | Ditolak dengan alasan wajib; transaksi dan stok tidak berubah | Validasi alasan kosong terjadi sebelum perubahan | Otomatis lulus pada validasi backend — `test_cancellation_reverses_stock_and_is_audited`; UI perlu uji manual |
+| B13 | Transaksi aktif; buku stoknya berkurang saat pinjam | Kepala membatalkan dengan alasan yang diisi | Baris transaksi tetap ada; status `DIBATALKAN`; pembuat, pembatal, waktu, alasan tersimpan; stok dipulihkan | Semua jejak dan jumlah stok diperiksa setelah pembatalan | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B14 | Transaksi sudah dikembalikan | Kepala membatalkan transaksi selesai | Transaksi batal tersimpan, tetapi stok tidak dipulihkan untuk kedua kali | Stok setelah pembatalan sama dengan stok setelah pengembalian | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B15 | Periode uji memiliki transaksi aktif dan dibatalkan | Hitung ringkasan nonbatal, lalu buat CSV dari baris laporan | Batal dikecualikan dari KPI aktif; CSV tetap menampilkan baris transaksi untuk audit | Ringkasan nonbatal tidak menghitung batal; CSV memuat kode dan status batal | Otomatis lulus untuk rekap/CSV — `test_cancellation_reverses_stock_and_is_audited` |
+| B16 | Rentang tanggal berada di satu bulan | Bandingkan 1–13 Desember 2026 | Periode pembanding 1–13 November, bukan 18–30 November | Helper memilih tanggal kalender yang sama di bulan sebelumnya | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
+| B17 | Periode penuh dengan bulan berdurasi berbeda | Bandingkan Desember penuh dengan bulan sebelumnya | Desember penuh dibandingkan dengan November penuh; Januari penuh dengan Desember tahun sebelumnya | Uji mengonfirmasi 1–31 Des → 1–30 Nov dan Januari → Desember tahun sebelumnya | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
+| B18 | Rentang tidak memiliki tanggal kalender sepadan atau melewati bulan | Pilih 30–31 Oktober, atau 25 November–5 Desember | Pembanding ditandai tidak tersedia; persentase tidak dihitung | Helper mengembalikan `(None, None)` | Otomatis lulus untuk helper; pesan UI perlu uji manual — `test_equal_period_comparison_and_zero_baseline` |
+| B19 | Jumlah pembanding nol | Hitung perubahan KPI dengan pembanding 0 | Tidak membagi nol dan tidak menampilkan persentase karangan | Helper mengembalikan `None` | Otomatis lulus — `test_equal_period_comparison_and_zero_baseline` |
+| B20 | Database kosong | Seed akun dan transaksi beberapa periode dua kali | Tiga peran dan transaksi simulasi lintas minimal tiga bulan tersedia; seed kedua tidak menggandakan data | Tiga peran, status aktif/batal, ≥3 bulan, dan idempotensi diverifikasi | Otomatis lulus — `test_seed_creates_simulated_accounts_and_periods_idempotently` |
+| B21 | Petugas aktif dan sesi aktif | Kepala menonaktifkan akun; coba autentikasi dan gunakan sesi lama | Login dan sesi aktif akun nonaktif ditolak | Sesi ditolak; akun tidak dapat login saat nonaktif | Otomatis lulus — `test_single_active_session_timeout_and_account_deactivation` |
+| B22 | Akun Kepala dan Petugas telah dibuat | Kepala reset sandi Petugas | Sandi lama ditolak; sesi lama dicabut; sandi reset diterima | Reset, pencabutan sesi, dan autentikasi ulang diverifikasi | Otomatis lulus — `test_kepala_can_reset_another_users_password_and_revoke_session` |
+| B23 | Aplikasi aktif di deployment publik | Incognito: login semua peran, buka dasbor, unduh CSV | Tidak ada traceback; alur dan data simulasi bisa diuji publik | Belum terverifikasi; pemeriksaan dari lingkungan ini sebelumnya gagal DNS (`ERR_NAME_NOT_RESOLVED`) | Belum lulus — perlu uji kelompok pada URL live dan lampirkan screenshot |
+
+Minimal 15 skenario telah dirumuskan di atas. Hasil uji otomatis tidak
+menggantikan uji manual UI, bukti instalasi anggota kelompok, atau pemeriksaan
+URL live. Lengkapi hasil aktual, tanggal, peramban/perangkat, dan screenshot
+setelah setiap langkah manual benar-benar dijalankan.
+
+## 3. Temuan dan tindak lanjut
+
+| ID | Temuan | Dampak | Tindak lanjut |
+|---|---|---|---|
+| T01 | Pembanding dashboard semula memakai jumlah hari sebelum periode terpilih sehingga tidak membandingkan rentang kalender yang setara. | Nilai perbandingan bulan dapat menyesatkan, terutama untuk bulan berdurasi berbeda. | Diperbaiki: periode dalam satu bulan dibandingkan dengan tanggal yang sama bulan sebelumnya; bulan penuh dibandingkan dengan bulan penuh; periode tanpa padanan tidak menampilkan persentase. |
+| T02 | URL live belum berhasil diverifikasi dari lingkungan pengujian ini. | U15 belum dapat dinyatakan lulus. | Kelompok membuka URL dari browser lain/incognito, memastikan login/fitur/CSV berfungsi, lalu mencatat hasil dan bukti. |
+
+## 4. Instalasi bersih dan uji pytest
+
+Jalankan pada clone/folder baru dengan Python 3.12:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python seed_simulasi.py
+streamlit run app.py
+```
+
+Database lokal `perpustakaan.db` diabaikan Git. Untuk uji database kosong,
+gunakan direktori kerja/clone baru tanpa database tersebut. Jangan hapus
+database kerja yang berisi data penting.
+
+Hasil terakhir di lingkungan pengembangan:
+
+```text
+15 passed
+```
+
+Daftar uji otomatis di `tests/test_auth.py` mencakup autentikasi dan hash,
+ganti sandi, sesi, penonaktifan akun, pengelolaan akun, penolakan otorisasi
+backend, pembatalan dan konsistensi stok, seed simulasi, migrasi skema, helper
+pembanding kalender, dan tampilan Dasbor Pimpinan melalui Streamlit AppTest.
