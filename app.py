@@ -690,8 +690,14 @@ def halaman_dasbor_keputusan():
     sebelumnya = rekap_pembanding["transaksi_nonbatal"]
     if not data:
         st.info("Periode ini kosong. Tidak ada transaksi untuk dihitung.")
-    perubahan = perubahan_persen(jumlah_transaksi, sebelumnya)
-    if perubahan is None:
+    perubahan = (
+        perubahan_persen(jumlah_transaksi, sebelumnya)
+        if pembanding_awal is not None
+        else None
+    )
+    if pembanding_awal is None:
+        pembanding = "Tidak ada rentang setara pada bulan sebelumnya."
+    elif sebelumnya == 0:
         pembanding = "Tidak dapat dibandingkan: periode pembanding bernilai 0."
     else:
         pembanding = f"{perubahan:+.1f}% dibanding periode setara"

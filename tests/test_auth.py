@@ -332,7 +332,26 @@ class AuthenticationTests(unittest.TestCase):
     def test_equal_period_comparison_and_zero_baseline(self):
         mulai, selesai = date(2026, 12, 1), date(2026, 12, 13)
         awal_banding, akhir_banding = periode_sebelumnya(mulai, selesai)
-        self.assertEqual((awal_banding, akhir_banding), (date(2026, 11, 18), date(2026, 11, 30)))
+        self.assertEqual(
+            (awal_banding, akhir_banding),
+            (date(2026, 11, 1), date(2026, 11, 13)),
+        )
+        self.assertEqual(
+            periode_sebelumnya(date(2026, 12, 1), date(2026, 12, 31)),
+            (date(2026, 11, 1), date(2026, 11, 30)),
+        )
+        self.assertEqual(
+            periode_sebelumnya(date(2026, 1, 1), date(2026, 1, 31)),
+            (date(2025, 12, 1), date(2025, 12, 31)),
+        )
+        self.assertEqual(
+            periode_sebelumnya(date(2026, 10, 30), date(2026, 10, 31)),
+            (None, None),
+        )
+        self.assertEqual(
+            periode_sebelumnya(date(2026, 11, 25), date(2026, 12, 5)),
+            (None, None),
+        )
         self.assertIsNone(perubahan_persen(4, 0))
         self.assertEqual(perubahan_persen(6, 4), 50)
 

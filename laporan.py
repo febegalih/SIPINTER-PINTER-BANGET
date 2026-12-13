@@ -1,14 +1,44 @@
 """Rekap bisnis SIPINTER dari baris transaksi yang sama dengan laporan CSV."""
 
-from datetime import timedelta
+import calendar
+from datetime import date
 
 import pandas as pd
 
 
 def periode_sebelumnya(tanggal_mulai, tanggal_selesai):
-    jumlah_hari = (tanggal_selesai - tanggal_mulai).days + 1
-    tanggal_akhir = tanggal_mulai - timedelta(days=1)
-    return tanggal_akhir - timedelta(days=jumlah_hari - 1), tanggal_akhir
+    if tanggal_mulai > tanggal_selesai:
+        raise ValueError("Tanggal mulai tidak boleh setelah tanggal selesai.")
+    if (tanggal_mulai.year, tanggal_mulai.month) != (
+        tanggal_selesai.year,
+        tanggal_selesai.month,
+    ):
+        return None, None
+
+    hari_dalam_bulan = calendar.monthrange(
+        tanggal_mulai.year, tanggal_mulai.month
+    )[1]
+    bulan_sebelumnya = tanggal_mulai.month - 1 or 12
+    tahun_sebelumnya = tanggal_mulai.year - (tanggal_mulai.month == 1)
+    hari_bulan_sebelumnya = calendar.monthrange(
+        tahun_sebelumnya, bulan_sebelumnya
+    )[1]
+    awal_bulan_sebelumnya = date(tahun_sebelumnya, bulan_sebelumnya, 1)
+
+    if tanggal_mulai.day == 1 and tanggal_selesai.day == hari_dalam_bulan:
+        return (
+            awal_bulan_sebelumnya,
+            date(tahun_sebelumnya, bulan_sebelumnya, hari_bulan_sebelumnya),
+        )
+    if (
+        tanggal_mulai.day > hari_bulan_sebelumnya
+        or tanggal_selesai.day > hari_bulan_sebelumnya
+    ):
+        return None, None
+    return (
+        date(tahun_sebelumnya, bulan_sebelumnya, tanggal_mulai.day),
+        date(tahun_sebelumnya, bulan_sebelumnya, tanggal_selesai.day),
+    )
 
 
 def perubahan_persen(nilai, pembanding):
