@@ -43,15 +43,15 @@ KATEGORI_BUKU_DEFAULT = KATEGORI_BUKU.copy()
 SKEMA = """
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS kategori_buku (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_kategori_buku INTEGER PRIMARY KEY AUTOINCREMENT,
     nama_kategori TEXT NOT NULL UNIQUE,
     kode TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS penulis (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, nama_penulis TEXT NOT NULL UNIQUE);
+    id_penulis INTEGER PRIMARY KEY AUTOINCREMENT, nama_penulis TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS penerbit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, nama_penerbit TEXT NOT NULL UNIQUE);
+    id_penerbit INTEGER PRIMARY KEY AUTOINCREMENT, nama_penerbit TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS pengguna (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_pengguna INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL COLLATE NOCASE UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('kepala','petugas','pimpinan')),
@@ -62,51 +62,50 @@ CREATE TABLE IF NOT EXISTS sesi_pengguna (
     token_hash TEXT NOT NULL UNIQUE,
     dibuat_pada REAL NOT NULL,
     aktivitas_terakhir REAL NOT NULL,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE);
+    FOREIGN KEY (id_pengguna) REFERENCES pengguna (id_pengguna) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS migrasi_autentikasi (
     versi TEXT PRIMARY KEY,
     diterapkan_pada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS buku (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_buku INTEGER PRIMARY KEY AUTOINCREMENT,
     kode_buku TEXT NOT NULL UNIQUE, isbn TEXT NOT NULL, judul TEXT NOT NULL,
     kategori TEXT NOT NULL, id_penulis INTEGER NOT NULL, id_penerbit INTEGER NOT NULL,
     tahun_terbit INTEGER NOT NULL, stok_total INTEGER NOT NULL DEFAULT 0,
     stok_tersedia INTEGER NOT NULL DEFAULT 0,
-    FOREIGN KEY (id_penulis) REFERENCES penulis(id),
-    FOREIGN KEY (id_penerbit) REFERENCES penerbit(id));
+    FOREIGN KEY (id_penulis) REFERENCES penulis (id_penulis),
+    FOREIGN KEY (id_penerbit) REFERENCES penerbit (id_penerbit));
 CREATE TABLE IF NOT EXISTS peminjam (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, nim TEXT NOT NULL UNIQUE,
+    id_peminjam INTEGER PRIMARY KEY AUTOINCREMENT, nim TEXT NOT NULL UNIQUE,
     nama TEXT NOT NULL, program_studi TEXT NOT NULL, 
     jurusan TEXT NOT NULL, kelas TEXT NOT NULL, no_whatsapp TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS transaksi (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, kode_transaksi TEXT NOT NULL UNIQUE,
+    id_transaksi INTEGER PRIMARY KEY AUTOINCREMENT, kode_transaksi TEXT NOT NULL UNIQUE,
     id_peminjam INTEGER NOT NULL, id_buku INTEGER NOT NULL,
     tanggal_pinjam TEXT NOT NULL, tanggal_tenggat TEXT NOT NULL,
     jumlah_perpanjang INTEGER NOT NULL DEFAULT 0, tanggal_kembali TEXT,
     hari_terlambat INTEGER NOT NULL DEFAULT 0, total_denda INTEGER NOT NULL DEFAULT 0,
     denda_lunas INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'DIPINJAM',
-    FOREIGN KEY (id_peminjam) REFERENCES peminjam(id),
-    FOREIGN KEY (id_buku) REFERENCES buku(id));
+    FOREIGN KEY (id_peminjam) REFERENCES peminjam (id_peminjam),
+    FOREIGN KEY (id_buku) REFERENCES buku (id_buku));
 CREATE TABLE IF NOT EXISTS log_whatsapp (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, id_transaksi INTEGER NOT NULL,
+    id_log_whatsapp INTEGER PRIMARY KEY AUTOINCREMENT, id_transaksi INTEGER NOT NULL,
     jenis TEXT NOT NULL, no_tujuan TEXT NOT NULL, isi_pesan TEXT NOT NULL,
     status TEXT NOT NULL, waktu_kirim TEXT NOT NULL,
-    FOREIGN KEY (id_transaksi) REFERENCES transaksi(id));
+    FOREIGN KEY (id_transaksi) REFERENCES transaksi (id_transaksi));
 CREATE TABLE IF NOT EXISTS pengaturan (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
+    id_pengaturan INTEGER PRIMARY KEY CHECK (id_pengaturan = 1),
     lama_pinjam INTEGER NOT NULL DEFAULT 7,
     maks_perpanjang INTEGER NOT NULL DEFAULT 1,
     tarif_denda_per_hari INTEGER NOT NULL DEFAULT 1000,
     token_whatsapp TEXT DEFAULT '');
-INSERT OR IGNORE INTO pengaturan (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS master_data_sync (
     sumber TEXT PRIMARY KEY, checksum TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS master_buku_ref (
     kode_sumber TEXT PRIMARY KEY,
     id_buku INTEGER NOT NULL UNIQUE,
-    FOREIGN KEY (id_buku) REFERENCES buku(id) ON DELETE CASCADE);
+    FOREIGN KEY (id_buku) REFERENCES buku (id_buku) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS jejak_audit (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_jejak_audit INTEGER PRIMARY KEY AUTOINCREMENT,
     id_pengguna INTEGER,
     username TEXT NOT NULL,
     aksi TEXT NOT NULL,
@@ -114,19 +113,73 @@ CREATE TABLE IF NOT EXISTS jejak_audit (
     id_entitas INTEGER,
     rincian TEXT,
     dibuat_pada TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id));
+    FOREIGN KEY (id_pengguna) REFERENCES pengguna (id_pengguna));
 """
+
+PRIMARY_KEY_COLUMNS = {
+    "kategori_buku": "id_kategori_buku",
+    "penulis": "id_penulis",
+    "penerbit": "id_penerbit",
+    "pengguna": "id_pengguna",
+    "buku": "id_buku",
+    "peminjam": "id_peminjam",
+    "transaksi": "id_transaksi",
+    "log_whatsapp": "id_log_whatsapp",
+    "pengaturan": "id_pengaturan",
+    "jejak_audit": "id_jejak_audit",
+}
+
+
+class RowCompat:
+    """Keep the application's existing ``row['id']`` access stable."""
+
+    def __init__(self, cursor, values):
+        self._keys = tuple(column[0] for column in cursor.description)
+        self._values = values
+        self._indices = {name: index for index, name in enumerate(self._keys)}
+        self._id_column = next(
+            (name for name in PRIMARY_KEY_COLUMNS.values() if name in self._indices),
+            None,
+        )
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            if key == "id" and key not in self._indices and self._id_column:
+                key = self._id_column
+            return self._values[self._indices[key]]
+        return self._values[key]
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def keys(self):
+        if self._id_column and "id" not in self._indices:
+            return (*self._keys, "id")
+        return self._keys
+
 
 def koneksi():
     conn = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+    conn.row_factory = lambda cursor, values: RowCompat(cursor, values)
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+def _migrasi_primary_keys(conn):
+    for tabel, kolom_baru in PRIMARY_KEY_COLUMNS.items():
+        kolom_tersedia = {
+            row["name"] for row in conn.execute(f"PRAGMA table_info({tabel})")
+        }
+        if kolom_baru not in kolom_tersedia and "id" in kolom_tersedia:
+            conn.execute(f"ALTER TABLE {tabel} RENAME COLUMN id TO {kolom_baru}")
+
 
 def inisialisasi():
     conn = koneksi()
     try:
         conn.executescript(SKEMA)
+        _migrasi_primary_keys(conn)
+        conn.execute("INSERT OR IGNORE INTO pengaturan (id_pengaturan) VALUES (1)")
         _migrasi_pengguna_aktif(conn)
         _migrasi_role_pengguna(conn)
         _migrasi_transaksi_audit(conn)
@@ -167,7 +220,7 @@ def _migrasi_role_pengguna(conn):
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             """CREATE TABLE pengguna_baru (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id_pengguna INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL COLLATE NOCASE UNIQUE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL CHECK (role IN ('kepala','petugas','pimpinan')),
@@ -176,8 +229,8 @@ def _migrasi_role_pengguna(conn):
         )
         conn.execute(
             """INSERT INTO pengguna_baru
-               (id,username,password_hash,role,aktif,dibuat_pada)
-               SELECT id,username,password_hash,
+               (id_pengguna,username,password_hash,role,aktif,dibuat_pada)
+               SELECT id_pengguna,username,password_hash,
                       CASE WHEN role='admin' THEN 'kepala' ELSE role END,
                       aktif,dibuat_pada
                FROM pengguna"""
@@ -313,12 +366,12 @@ def ubah_kategori_buku(id_kategori, nama, actor=None):
         conn.execute("BEGIN IMMEDIATE")
         _pastikan_peran(conn, actor, ("kepala",))
         kategori = conn.execute(
-            "SELECT nama_kategori FROM kategori_buku WHERE id=?", (id_kategori,)
+            "SELECT nama_kategori FROM kategori_buku WHERE id_kategori_buku=?", (id_kategori,)
         ).fetchone()
         if not kategori:
             raise ValueError("Kategori tidak ditemukan.")
         conn.execute(
-            "UPDATE kategori_buku SET nama_kategori=? WHERE id=?",
+            "UPDATE kategori_buku SET nama_kategori=? WHERE id_kategori_buku=?",
             (nama, id_kategori),
         )
         conn.execute(
@@ -354,20 +407,20 @@ def _migrasi_indeks_isbn(conn):
     try:
         conn.execute(
             """CREATE TABLE buku_master_new (
-               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               id_buku INTEGER PRIMARY KEY AUTOINCREMENT,
                kode_buku TEXT NOT NULL UNIQUE, isbn TEXT NOT NULL, judul TEXT NOT NULL,
                kategori TEXT NOT NULL, id_penulis INTEGER NOT NULL,
                id_penerbit INTEGER NOT NULL, tahun_terbit INTEGER NOT NULL,
                stok_total INTEGER NOT NULL DEFAULT 0,
                stok_tersedia INTEGER NOT NULL DEFAULT 0,
-               FOREIGN KEY (id_penulis) REFERENCES penulis(id),
-               FOREIGN KEY (id_penerbit) REFERENCES penerbit(id))"""
+               FOREIGN KEY (id_penulis) REFERENCES penulis (id_penulis),
+               FOREIGN KEY (id_penerbit) REFERENCES penerbit (id_penerbit))"""
         )
         conn.execute(
             """INSERT INTO buku_master_new
-               (id,kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,
+               (id_buku,kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,
                 tahun_terbit,stok_total,stok_tersedia)
-               SELECT id,kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,
+               SELECT id_buku,kode_buku,isbn,judul,kategori,id_penulis,id_penerbit,
                       tahun_terbit,stok_total,stok_tersedia FROM buku"""
         )
         conn.execute("DROP TABLE buku")
@@ -391,7 +444,7 @@ def _muat_master_data(conn):
         if mapped:
             continue
         existing = conn.execute(
-            "SELECT id FROM buku WHERE kode_buku=?", (kode,)
+            "SELECT id_buku FROM buku WHERE kode_buku=?", (kode,)
         ).fetchone()
         if existing:
             id_buku = existing["id"]
@@ -401,14 +454,14 @@ def _muat_master_data(conn):
                 (data["penulis"],),
             )
             id_penulis = conn.execute(
-                "SELECT id FROM penulis WHERE nama_penulis=?", (data["penulis"],)
+                "SELECT id_penulis FROM penulis WHERE nama_penulis=?", (data["penulis"],)
             ).fetchone()["id"]
             conn.execute(
                 "INSERT OR IGNORE INTO penerbit (nama_penerbit) VALUES (?)",
                 (data["penerbit"],),
             )
             id_penerbit = conn.execute(
-                "SELECT id FROM penerbit WHERE nama_penerbit=?", (data["penerbit"],)
+                "SELECT id_penerbit FROM penerbit WHERE nama_penerbit=?", (data["penerbit"],)
             ).fetchone()["id"]
             stok = max(min(data["tersedia"], data["total"]), 0)
             cur = conn.execute(
@@ -439,7 +492,7 @@ def _muat_master_data(conn):
 
 def _sinkronkan_kode_kategori_buku(conn):
     rows = conn.execute(
-        "SELECT id, kode_buku, kategori FROM buku ORDER BY id"
+        "SELECT id_buku, kode_buku, kategori FROM buku ORDER BY id_buku"
     ).fetchall()
     kode_terpakai = {}
     perlu_diubah = []
@@ -458,7 +511,7 @@ def _sinkronkan_kode_kategori_buku(conn):
     try:
         for id_buku, _ in perlu_diubah:
             conn.execute(
-                "UPDATE buku SET kode_buku=? WHERE id=?",
+                "UPDATE buku SET kode_buku=? WHERE id_buku=?",
                 (f"__MIGRASI_KODE_{id_buku}__", id_buku),
             )
 
@@ -468,7 +521,7 @@ def _sinkronkan_kode_kategori_buku(conn):
             while nomor in kode_terpakai.setdefault(prefix, set()):
                 nomor += 1
             conn.execute(
-                "UPDATE buku SET kode_buku=? WHERE id=?",
+                "UPDATE buku SET kode_buku=? WHERE id_buku=?",
                 (f"{prefix}-{nomor:03d}", id_buku),
             )
             kode_terpakai[prefix].add(nomor)
@@ -556,7 +609,7 @@ def _pastikan_pengawas(conn, actor):
     if not isinstance(actor, dict):
         raise PermissionError("Pengawas yang melakukan tindakan tidak diketahui.")
     pelaku = conn.execute(
-        "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
+        "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
         (actor.get("id"),),
     ).fetchone()
     if not pelaku or pelaku["role"] != "kepala" or not pelaku["aktif"]:
@@ -568,7 +621,7 @@ def _pastikan_peran(conn, actor, roles):
     if not isinstance(actor, dict):
         raise PermissionError("Pengguna yang melakukan tindakan tidak diketahui.")
     pelaku = conn.execute(
-        "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
+        "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
         (actor.get("id"),),
     ).fetchone()
     if not pelaku or not pelaku["aktif"] or pelaku["role"] not in roles:
@@ -636,7 +689,7 @@ def autentikasi_pengguna(username, password):
     if not username:
         return None
     rows = q(
-        """SELECT id,username,password_hash,role FROM pengguna
+        """SELECT id_pengguna,username,password_hash,role FROM pengguna
            WHERE username=? COLLATE NOCASE AND aktif=1""",
         (username,),
     )
@@ -655,7 +708,7 @@ def jumlah_pengguna():
 
 def daftar_pengguna():
     return q(
-        "SELECT id,username,role,aktif,dibuat_pada FROM pengguna ORDER BY username"
+        "SELECT id_pengguna,username,role,aktif,dibuat_pada FROM pengguna ORDER BY username"
     )
 
 
@@ -667,7 +720,7 @@ def buat_sesi_pengguna(id_pengguna):
     try:
         conn.execute("BEGIN IMMEDIATE")
         pengguna = conn.execute(
-            "SELECT id,username,role FROM pengguna WHERE id=? AND aktif=1",
+            "SELECT id_pengguna,username,role FROM pengguna WHERE id_pengguna=? AND aktif=1",
             (id_pengguna,),
         ).fetchone()
         if not pengguna:
@@ -715,7 +768,7 @@ def perbarui_sesi_pengguna(id_pengguna, token, waktu_sekarang=None):
         conn.execute("BEGIN IMMEDIATE")
         sesi = conn.execute(
             """SELECT s.aktivitas_terakhir,u.username,u.aktif
-               FROM sesi_pengguna s JOIN pengguna u ON u.id=s.id_pengguna
+               FROM sesi_pengguna s JOIN pengguna u ON u.id_pengguna=s.id_pengguna
                WHERE s.id_pengguna=? AND s.token_hash=?""",
             (id_pengguna, token_hash),
         ).fetchone()
@@ -761,8 +814,8 @@ def akhiri_sesi_pengguna(token):
     try:
         conn.execute("BEGIN IMMEDIATE")
         pengguna = conn.execute(
-            """SELECT u.id,u.username FROM sesi_pengguna s
-               JOIN pengguna u ON u.id=s.id_pengguna WHERE s.token_hash=?""",
+            """SELECT u.id_pengguna,u.username FROM sesi_pengguna s
+               JOIN pengguna u ON u.id_pengguna=s.id_pengguna WHERE s.token_hash=?""",
             (token_hash,),
         ).fetchone()
         if not pengguna:
@@ -790,8 +843,8 @@ def ubah_password(id_pengguna, password_lama, password_baru):
     try:
         conn.execute("BEGIN IMMEDIATE")
         pengguna = conn.execute(
-            """SELECT id,username,password_hash FROM pengguna
-               WHERE id=? AND aktif=1""",
+            """SELECT id_pengguna,username,password_hash FROM pengguna
+               WHERE id_pengguna=? AND aktif=1""",
             (id_pengguna,),
         ).fetchone()
         if not pengguna:
@@ -799,7 +852,7 @@ def ubah_password(id_pengguna, password_lama, password_baru):
         if not verify_password(password_lama, pengguna["password_hash"]):
             raise ValueError("Password lama tidak sesuai.")
         conn.execute(
-            "UPDATE pengguna SET password_hash=? WHERE id=?",
+            "UPDATE pengguna SET password_hash=? WHERE id_pengguna=?",
             (hash_baru, id_pengguna),
         )
         conn.execute("DELETE FROM sesi_pengguna WHERE id_pengguna=?", (id_pengguna,))
@@ -828,12 +881,12 @@ def reset_password_pengguna(id_pengguna, password_baru, actor):
         conn.execute("BEGIN IMMEDIATE")
         pelaku = _pastikan_pengawas(conn, actor)
         target = conn.execute(
-            "SELECT id,username FROM pengguna WHERE id=?", (id_pengguna,)
+            "SELECT id_pengguna,username FROM pengguna WHERE id_pengguna=?", (id_pengguna,)
         ).fetchone()
         if not target:
             raise ValueError("Pengguna tidak ditemukan.")
         conn.execute(
-            "UPDATE pengguna SET password_hash=? WHERE id=?",
+            "UPDATE pengguna SET password_hash=? WHERE id_pengguna=?",
             (password_hash, id_pengguna),
         )
         conn.execute("DELETE FROM sesi_pengguna WHERE id_pengguna=?", (id_pengguna,))
@@ -863,7 +916,7 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
         conn.execute("BEGIN IMMEDIATE")
         pelaku = _pastikan_pengawas(conn, actor)
         target = conn.execute(
-            "SELECT id,username,role,aktif FROM pengguna WHERE id=?",
+            "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
             (id_pengguna,),
         ).fetchone()
         if not target:
@@ -877,7 +930,7 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
             if kepala_aktif <= 1:
                 raise ValueError("Kepala Perpustakaan aktif terakhir tidak dapat dinonaktifkan.")
         conn.execute(
-            "UPDATE pengguna SET aktif=? WHERE id=?", (int(aktif), id_pengguna)
+            "UPDATE pengguna SET aktif=? WHERE id_pengguna=?", (int(aktif), id_pengguna)
         )
         if not aktif:
             conn.execute("DELETE FROM sesi_pengguna WHERE id_pengguna=?", (id_pengguna,))
@@ -927,7 +980,7 @@ def catat_jejak_audit(id_pengguna, username, aksi, entitas, id_entitas=None, rin
 def daftar_jejak_audit(limit=500):
     return q(
         """SELECT * FROM jejak_audit
-           ORDER BY id DESC LIMIT ?""",
+           ORDER BY id_jejak_audit DESC LIMIT ?""",
         (limit,),
     )
 
@@ -944,7 +997,7 @@ def hapus_pengguna(id_pengguna, actor=None):
             raise ValueError("Akun yang sedang digunakan tidak dapat dihapus.")
 
         target = conn.execute(
-            "SELECT id,username,role FROM pengguna WHERE id=?",
+            "SELECT id_pengguna,username,role FROM pengguna WHERE id_pengguna=?",
             (id_pengguna,),
         ).fetchone()
         if not target:
@@ -960,7 +1013,7 @@ def hapus_pengguna(id_pengguna, actor=None):
             "UPDATE jejak_audit SET id_pengguna=NULL WHERE id_pengguna=?",
             (id_pengguna,),
         )
-        conn.execute("DELETE FROM pengguna WHERE id=?", (id_pengguna,))
+        conn.execute("DELETE FROM pengguna WHERE id_pengguna=?", (id_pengguna,))
         conn.execute(
             """INSERT INTO jejak_audit
                (id_pengguna,username,aksi,entitas,id_entitas,rincian,dibuat_pada)
@@ -994,7 +1047,7 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
         conn.execute("BEGIN IMMEDIATE")
         pelaku = _pastikan_peran(conn, actor, ("kepala",))
         transaksi = conn.execute(
-            "SELECT * FROM transaksi WHERE id=?",
+            "SELECT * FROM transaksi WHERE id_transaksi=?",
             (id_transaksi,),
         ).fetchone()
         if not transaksi:
@@ -1007,7 +1060,7 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
         if transaksi["status"] in ("DIPINJAM", "TERLAMBAT"):
             cur = conn.execute(
                 "UPDATE buku SET stok_tersedia=stok_tersedia+1 "
-                "WHERE id=? AND stok_tersedia<stok_total",
+                "WHERE id_buku=? AND stok_tersedia<stok_total",
                 (transaksi["id_buku"],),
             )
             if cur.rowcount != 1:
@@ -1017,7 +1070,7 @@ def batalkan_transaksi(id_transaksi, actor=None, alasan=""):
                dibatalkan_oleh=?, dibatalkan_oleh_nama=?,
                dibatalkan_pada=?, alasan_pembatalan=?,
                hari_terlambat=0, total_denda=0, denda_lunas=0
-               WHERE id=?""",
+               WHERE id_transaksi=?""",
             (
                 pelaku["id"],
                 pelaku["username"],
@@ -1066,21 +1119,21 @@ def buat_data_demo(hari_ini=None):
             conn.rollback()
             return 0
         anggota = [
-            row["id"] for row in conn.execute("SELECT id FROM peminjam ORDER BY id")
+            row["id"] for row in conn.execute("SELECT id_peminjam FROM peminjam ORDER BY id_peminjam")
         ]
         buku_tersedia = [
             row["id"]
             for row in conn.execute(
-                "SELECT id FROM buku WHERE stok_tersedia > 0 ORDER BY id"
+                "SELECT id_buku FROM buku WHERE stok_tersedia > 0 ORDER BY id_buku"
             )
         ]
         setting = conn.execute(
-            "SELECT lama_pinjam, tarif_denda_per_hari FROM pengaturan WHERE id=1"
+            "SELECT lama_pinjam, tarif_denda_per_hari FROM pengaturan WHERE id_pengaturan=1"
         ).fetchone()
         akun_demo = {
             row["username"]: row["id"]
             for row in conn.execute(
-                "SELECT id,username FROM pengguna "
+                "SELECT id_pengguna,username FROM pengguna "
                 "WHERE username IN ('petugas.demo','kepala.demo')"
             )
         }
@@ -1096,7 +1149,7 @@ def buat_data_demo(hari_ini=None):
             prefix = f"TRX-{tanggal.strftime('%Y%m%d')}-"
             row = conn.execute(
                 "SELECT kode_transaksi FROM transaksi "
-                "WHERE kode_transaksi LIKE ? ORDER BY id DESC LIMIT 1",
+                "WHERE kode_transaksi LIKE ? ORDER BY id_transaksi DESC LIMIT 1",
                 (prefix + "%",),
             ).fetchone()
             urut = int(row["kode_transaksi"].split("-")[-1]) + 1 if row else 1
@@ -1142,12 +1195,12 @@ def buat_data_demo(hari_ini=None):
                        "DIPINJAM", 0, 0, 0)
             conn.execute(
                 "UPDATE buku SET stok_tersedia=stok_tersedia-1 "
-                "WHERE id=? AND stok_tersedia>0",
+                "WHERE id_buku=? AND stok_tersedia>0",
                 (id_buku,),
             )
             conn.execute(
                 "UPDATE peminjam SET no_whatsapp=? "
-                "WHERE id=? AND COALESCE(no_whatsapp,'')=''",
+                "WHERE id_peminjam=? AND COALESCE(no_whatsapp,'')=''",
                 (f"62812{rng.randint(10_000_000, 99_999_999)}", id_peminjam),
             )
 
@@ -1187,7 +1240,7 @@ def buat_data_demo(hari_ini=None):
                    dibatalkan_oleh=?, dibatalkan_pada=?,
                    alasan_pembatalan=?, dibuat_oleh=?,
                    dibuat_oleh_nama='PETUGAS DEMO'
-               WHERE id=?""",
+               WHERE id_transaksi=?""",
             (
                 akun_demo.get("kepala.demo"),
                 datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -1233,10 +1286,10 @@ def laporan_transaksi_periode(tanggal_mulai, tanggal_selesai):
         """SELECT t.*, p.nama AS nama_peminjam, p.nim,
                   b.kode_buku, b.judul
            FROM transaksi t
-           JOIN peminjam p ON p.id=t.id_peminjam
-           JOIN buku b ON b.id=t.id_buku
+           JOIN peminjam p ON p.id_peminjam=t.id_peminjam
+           JOIN buku b ON b.id_buku=t.id_buku
            WHERE t.tanggal_pinjam BETWEEN ? AND ?
-           ORDER BY t.tanggal_pinjam DESC, t.id DESC""",
+           ORDER BY t.tanggal_pinjam DESC, t.id_transaksi DESC""",
         (str(tanggal_mulai), str(tanggal_selesai)),
     )
 
@@ -1274,7 +1327,7 @@ def x(sql, params=(), actor=None):
         conn.close()
 
 def pengaturan():
-    return q("SELECT * FROM pengaturan WHERE id=1")[0]
+    return q("SELECT * FROM pengaturan WHERE id_pengaturan=1")[0]
 
 def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
     conn = koneksi()
@@ -1290,10 +1343,10 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
                 f"Anggota masih memiliki pinjaman aktif ({aktif['kode_transaksi']})."
             )
         anggota = conn.execute(
-            "SELECT id FROM peminjam WHERE id=?", (id_peminjam,)
+            "SELECT id_peminjam FROM peminjam WHERE id_peminjam=?", (id_peminjam,)
         ).fetchone()
         buku = conn.execute(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (id_buku,)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (id_buku,)
         ).fetchone()
         if not anggota:
             raise ValueError("Data anggota tidak ditemukan.")
@@ -1301,12 +1354,12 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
             raise ValueError("Buku yang dipilih sudah tidak tersedia.")
 
         setting = conn.execute(
-            "SELECT lama_pinjam FROM pengaturan WHERE id=1"
+            "SELECT lama_pinjam FROM pengaturan WHERE id_pengaturan=1"
         ).fetchone()
         tenggat = hari_ini + timedelta(days=setting["lama_pinjam"])
         prefix = f"TRX-{hari_ini.strftime('%Y%m%d')}-"
         row = conn.execute(
-            "SELECT kode_transaksi FROM transaksi WHERE kode_transaksi LIKE ? ORDER BY id DESC LIMIT 1",
+            "SELECT kode_transaksi FROM transaksi WHERE kode_transaksi LIKE ? ORDER BY id_transaksi DESC LIMIT 1",
             (prefix + "%",),
         ).fetchone()
         urut = int(row["kode_transaksi"].split("-")[-1]) + 1 if row else 1
@@ -1324,13 +1377,13 @@ def proses_peminjaman(id_peminjam, id_buku, no_whatsapp, hari_ini, actor=None):
         )
         cur_id = cur.lastrowid
         stok = conn.execute(
-            "UPDATE buku SET stok_tersedia=stok_tersedia-1 WHERE id=? AND stok_tersedia>0",
+            "UPDATE buku SET stok_tersedia=stok_tersedia-1 WHERE id_buku=? AND stok_tersedia>0",
             (id_buku,),
         )
         if stok.rowcount != 1:
             raise ValueError("Buku yang dipilih sudah tidak tersedia.")
         conn.execute(
-            "UPDATE peminjam SET no_whatsapp=? WHERE id=?",
+            "UPDATE peminjam SET no_whatsapp=? WHERE id_peminjam=?",
             (no_whatsapp, id_peminjam),
         )
         _catat_jejak_audit_conn(
@@ -1351,16 +1404,16 @@ def proses_pengembalian(id_transaksi, hari_ini, actor=None):
         conn.execute("BEGIN IMMEDIATE")
         pelaku = _pastikan_peran(conn, actor, ("petugas", "kepala"))
         transaksi = conn.execute(
-            """SELECT t.*, b.id AS buku_id FROM transaksi t
-               JOIN buku b ON b.id=t.id_buku
-               WHERE t.id=? AND t.status IN ('DIPINJAM','TERLAMBAT')""",
+            """SELECT t.*, b.id_buku AS buku_id FROM transaksi t
+               JOIN buku b ON b.id_buku=t.id_buku
+               WHERE t.id_transaksi=? AND t.status IN ('DIPINJAM','TERLAMBAT')""",
             (id_transaksi,),
         ).fetchone()
         if not transaksi:
             raise ValueError("Transaksi tidak ditemukan atau sudah selesai.")
 
         setting = conn.execute(
-            "SELECT tarif_denda_per_hari FROM pengaturan WHERE id=1"
+            "SELECT tarif_denda_per_hari FROM pengaturan WHERE id_pengaturan=1"
         ).fetchone()
         tenggat = datetime.strptime(
             transaksi["tanggal_tenggat"], "%Y-%m-%d"
@@ -1369,11 +1422,11 @@ def proses_pengembalian(id_transaksi, hari_ini, actor=None):
         total_denda = hari_terlambat * setting["tarif_denda_per_hari"]
         conn.execute(
             """UPDATE transaksi SET tanggal_kembali=?, hari_terlambat=?,
-               total_denda=?, denda_lunas=1, status='DIKEMBALIKAN' WHERE id=?""",
+               total_denda=?, denda_lunas=1, status='DIKEMBALIKAN' WHERE id_transaksi=?""",
             (str(hari_ini), hari_terlambat, total_denda, id_transaksi),
         )
         conn.execute(
-            "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id=?",
+            "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id_buku=?",
             (transaksi["buku_id"],),
         )
         _catat_jejak_audit_conn(
@@ -1409,13 +1462,13 @@ def refresh_status():
                 telat = (today - tenggat).days
                 conn.execute(
                     """UPDATE transaksi SET status='TERLAMBAT',
-                       hari_terlambat=?,total_denda=? WHERE id=?""",
+                       hari_terlambat=?,total_denda=? WHERE id_transaksi=?""",
                     (telat, telat * tarif, t["id"]),
                 )
             else:
                 conn.execute(
                     """UPDATE transaksi SET status='DIPINJAM',
-                       hari_terlambat=0,total_denda=0 WHERE id=?""",
+                       hari_terlambat=0,total_denda=0 WHERE id_transaksi=?""",
                     (t["id"],),
                 )
         conn.commit()
@@ -1445,7 +1498,7 @@ def cek_boleh_pinjam(id_peminjam):
 
 def kode_transaksi_baru():
     prefix = f"TRX-{date.today().strftime('%Y%m%d')}-"
-    rows = q("SELECT kode_transaksi FROM transaksi WHERE kode_transaksi LIKE ? ORDER BY id DESC LIMIT 1", (prefix + "%",))
+    rows = q("SELECT kode_transaksi FROM transaksi WHERE kode_transaksi LIKE ? ORDER BY id_transaksi DESC LIMIT 1", (prefix + "%",))
     urut = int(rows[0]["kode_transaksi"].split("-")[-1]) + 1 if rows else 1
     return f"{prefix}{urut:03d}"
 

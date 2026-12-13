@@ -38,11 +38,63 @@ class AuthenticationTests(unittest.TestCase):
         finally:
             db.DB_PATH = self.test_db_path
 
+    def test_primary_keys_use_entity_specific_columns(self):
+        conn = db.koneksi()
+        try:
+            for table, primary_key in db.PRIMARY_KEY_COLUMNS.items():
+                columns = conn.execute(f"PRAGMA table_info({table})").fetchall()
+                primary_keys = [row["name"] for row in columns if row["pk"]]
+                self.assertEqual(primary_keys, [primary_key], table)
+                self.assertNotIn("id", {row["name"] for row in columns}, table)
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            conn.close()
+
+        book = db.q("SELECT * FROM buku LIMIT 1")[0]
+        self.assertEqual(book["id"], book["id_buku"])
+
+    def test_legacy_generic_primary_keys_are_renamed_without_losing_data(self):
+        conn = sqlite3.connect(self.test_db_path)
+        try:
+            ids_before = {
+                table: [
+                    row[0]
+                    for row in conn.execute(
+                        f"SELECT {primary_key} FROM {table} ORDER BY {primary_key}"
+                    )
+                ]
+                for table, primary_key in db.PRIMARY_KEY_COLUMNS.items()
+            }
+            conn.execute("PRAGMA foreign_keys=OFF")
+            for table, primary_key in db.PRIMARY_KEY_COLUMNS.items():
+                conn.execute(
+                    f"ALTER TABLE {table} RENAME COLUMN {primary_key} TO id"
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+        db.inisialisasi()
+
+        conn = db.koneksi()
+        try:
+            for table, primary_key in db.PRIMARY_KEY_COLUMNS.items():
+                ids_after = [
+                    row[0]
+                    for row in conn.execute(
+                        f"SELECT {primary_key} FROM {table} ORDER BY {primary_key}"
+                    )
+                ]
+                self.assertEqual(ids_after, ids_before[table], table)
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            conn.close()
+
     def test_password_hash_and_authentication(self):
         password = "Password Aman # 2026"
         user = db.buat_kepala_awal("admin.testing", password)
         stored_hash = db.q(
-            "SELECT password_hash FROM pengguna WHERE id=?", (user["id"],)
+            "SELECT password_hash FROM pengguna WHERE id_pengguna=?", (user["id"],)
         )[0]["password_hash"]
 
         self.assertNotIn(password, stored_hash)
@@ -102,7 +154,7 @@ class AuthenticationTests(unittest.TestCase):
             anggota["id"], buku["id"], anggota["no_whatsapp"], date.today(), admin
         )
         stok_sesudah_pinjam = db.q(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],)
         )[0]["stok_tersedia"]
         self.assertEqual(stok_sesudah_pinjam, stok_awal - 1)
 
@@ -115,16 +167,16 @@ class AuthenticationTests(unittest.TestCase):
                 "Percobaan peran palsu",
             )
         stok_sebelum = db.q(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],)
         )[0]["stok_tersedia"]
         with self.assertRaises(PermissionError):
             db.x(
-                "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id=?",
+                "UPDATE buku SET stok_tersedia=stok_tersedia+1 WHERE id_buku=?",
                 (buku["id"],),
                 pimpinan,
             )
         self.assertEqual(
-            db.q("SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],))[0][
+            db.q("SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],))[0][
                 "stok_tersedia"
             ],
             stok_sebelum,
@@ -133,9 +185,9 @@ class AuthenticationTests(unittest.TestCase):
         self.assertTrue(
             db.batalkan_transaksi(id_trx, kepala, "Kesalahan pencatatan")
         )
-        transaksi = db.q("SELECT * FROM transaksi WHERE id=?", (id_trx,))[0]
+        transaksi = db.q("SELECT * FROM transaksi WHERE id_transaksi=?", (id_trx,))[0]
         stok_sesudah_batal = db.q(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],)
         )[0]["stok_tersedia"]
         self.assertEqual(transaksi["status"], "DIBATALKAN")
         self.assertEqual(transaksi["kode_transaksi"], kode)
@@ -158,11 +210,11 @@ class AuthenticationTests(unittest.TestCase):
         )
         db.proses_pengembalian(id_returned, date.today(), admin)
         stok_setelah_kembali = db.q(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],)
         )[0]["stok_tersedia"]
         db.batalkan_transaksi(id_returned, kepala, "Koreksi nota yang sudah selesai")
         stok_setelah_batal_selesai = db.q(
-            "SELECT stok_tersedia FROM buku WHERE id=?", (buku["id"],)
+            "SELECT stok_tersedia FROM buku WHERE id_buku=?", (buku["id"],)
         )[0]["stok_tersedia"]
         self.assertEqual(stok_setelah_batal_selesai, stok_setelah_kembali)
 
@@ -275,10 +327,10 @@ class AuthenticationTests(unittest.TestCase):
         app.button(key="konfirmasi_hapus_pengguna_ya").click().run()
 
         self.assertEqual(
-            db.q("SELECT COUNT(*) AS jumlah FROM pengguna WHERE id=?", (petugas["id"],))[0]["jumlah"],
+            db.q("SELECT COUNT(*) AS jumlah FROM pengguna WHERE id_pengguna=?", (petugas["id"],))[0]["jumlah"],
             0,
         )
-        jejak_lama = db.q("SELECT * FROM jejak_audit WHERE id=?", (audit_id,))[0]
+        jejak_lama = db.q("SELECT * FROM jejak_audit WHERE id_jejak_audit=?", (audit_id,))[0]
         self.assertIsNone(jejak_lama["id_pengguna"])
         self.assertEqual(jejak_lama["username"], petugas["username"])
         jejak_hapus = db.q(

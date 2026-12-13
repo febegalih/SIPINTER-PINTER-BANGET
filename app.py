@@ -354,7 +354,7 @@ def tutup_detail(): st.session_state.update(detail_trx=None, detail_pem=None, de
 
 def ambil_transaksi_lengkap(id_trx):
     rows = db.q("""SELECT t.*, p.nim, p.nama AS nama_peminjam, p.program_studi, p.jurusan, p.kelas, p.no_whatsapp, b.kode_buku, b.judul, b.isbn
-                   FROM transaksi t JOIN peminjam p ON p.id=t.id_peminjam JOIN buku b ON b.id=t.id_buku WHERE t.id=?""", (id_trx,))
+                   FROM transaksi t JOIN peminjam p ON p.id_peminjam=t.id_peminjam JOIN buku b ON b.id_buku=t.id_buku WHERE t.id_transaksi=?""", (id_trx,))
     return rows[0] if rows else None
 
 # ================= TEMPLATE WA =================
@@ -582,8 +582,8 @@ def halaman_dashboard():
                     p.jurusan, p.program_studi, p.kelas,
                     b.judul, b.kode_buku, b.kategori
              FROM transaksi t
-             JOIN peminjam p ON p.id=t.id_peminjam
-             JOIN buku b ON b.id=t.id_buku
+             JOIN peminjam p ON p.id_peminjam=t.id_peminjam
+             JOIN buku b ON b.id_buku=t.id_buku
              WHERE t.status IN ('DIPINJAM','TERLAMBAT')
                AND t.tanggal_pinjam BETWEEN ? AND ?"""
     params = [str(tanggal_mulai), str(tanggal_selesai)]
@@ -593,7 +593,7 @@ def halaman_dashboard():
     if kategori != "Semua":
         sql += " AND b.kategori=?"
         params.append(kategori)
-    sql += f" ORDER BY {urutan_sql}, t.id DESC LIMIT 5"
+    sql += f" ORDER BY {urutan_sql}, t.id_transaksi DESC LIMIT 5"
     rows = db.q(sql, params)
     if not rows:
         st.info("Tidak ada data.")
@@ -753,10 +753,10 @@ def halaman_dasbor_keputusan():
         """SELECT t.kode_transaksi, p.nama AS peminjam, b.judul,
                   t.tanggal_tenggat, t.hari_terlambat, t.total_denda
            FROM transaksi t
-           JOIN peminjam p ON p.id=t.id_peminjam
-           JOIN buku b ON b.id=t.id_buku
+           JOIN peminjam p ON p.id_peminjam=t.id_peminjam
+           JOIN buku b ON b.id_buku=t.id_buku
            WHERE t.status='TERLAMBAT'
-           ORDER BY t.hari_terlambat DESC, t.total_denda DESC, t.id
+           ORDER BY t.hari_terlambat DESC, t.total_denda DESC, t.id_transaksi
            LIMIT 10"""
     )
     if prioritas:
@@ -816,7 +816,7 @@ def halaman_transaksi():
     c7.markdown("**Aksi**")
 
     sql = """SELECT t.*, p.nama AS nama_peminjam, b.kode_buku, b.judul, b.kategori FROM transaksi t 
-             JOIN peminjam p ON p.id=t.id_peminjam JOIN buku b ON b.id=t.id_buku WHERE 1=1"""
+             JOIN peminjam p ON p.id_peminjam=t.id_peminjam JOIN buku b ON b.id_buku=t.id_buku WHERE 1=1"""
     params = []
 
     if cari:
@@ -828,10 +828,10 @@ def halaman_transaksi():
     if st.session_state["trx_kat_buku"] != "Semua": sql += f" AND b.kategori = '{st.session_state['trx_kat_buku']}'"
     
     urutan_sql = {
-        "Terbaru": "t.tanggal_pinjam DESC, t.id DESC",
-        "Terlama": "t.tanggal_pinjam ASC, t.id ASC",
-        "Nama A-Z": "p.nama ASC, t.tanggal_pinjam DESC, t.id DESC",
-        "Nama Z-A": "p.nama DESC, t.tanggal_pinjam DESC, t.id DESC",
+        "Terbaru": "t.tanggal_pinjam DESC, t.id_transaksi DESC",
+        "Terlama": "t.tanggal_pinjam ASC, t.id_transaksi ASC",
+        "Nama A-Z": "p.nama ASC, t.tanggal_pinjam DESC, t.id_transaksi DESC",
+        "Nama Z-A": "p.nama DESC, t.tanggal_pinjam DESC, t.id_transaksi DESC",
     }[urutan]
     sql += f" ORDER BY {urutan_sql}"
         
@@ -856,8 +856,8 @@ def halaman_transaksi():
 
         with c7:
             if t["status"] == "TERLAMBAT":
-                p = db.q("SELECT * FROM peminjam WHERE id=?", (t["id_peminjam"],))[0]
-                b = db.q("SELECT * FROM buku WHERE id=?", (t["id_buku"],))[0]
+                p = db.q("SELECT * FROM peminjam WHERE id_peminjam=?", (t["id_peminjam"],))[0]
+                b = db.q("SELECT * FROM buku WHERE id_buku=?", (t["id_buku"],))[0]
                 pesan_wa = wa_terlambat(t, p, b, hari, denda)
                 url_wa = url_whatsapp(p["no_whatsapp"], pesan_wa)
                 if url_wa:
@@ -889,11 +889,11 @@ def halaman_peminjaman():
     if not boleh: 
         st.warning(alasan)
         transaksi_aktif = db.q(
-            """SELECT t.id, t.kode_transaksi, t.status, t.tanggal_pinjam,
+            """SELECT t.id_transaksi, t.kode_transaksi, t.status, t.tanggal_pinjam,
                       t.tanggal_tenggat, b.judul
-               FROM transaksi t JOIN buku b ON b.id=t.id_buku
+               FROM transaksi t JOIN buku b ON b.id_buku=t.id_buku
                WHERE t.id_peminjam=? AND t.status IN ('DIPINJAM','TERLAMBAT')
-               ORDER BY t.id DESC""",
+               ORDER BY t.id_transaksi DESC""",
             (pem["id"],),
         )
         if transaksi_aktif:
@@ -975,7 +975,7 @@ def halaman_pengembalian():
         return
 
     rows = db.q("""SELECT t.*, p.nim, p.nama AS nama_peminjam, p.no_whatsapp, b.kode_buku, b.judul 
-                   FROM transaksi t JOIN peminjam p ON p.id=t.id_peminjam JOIN buku b ON b.id=t.id_buku
+                   FROM transaksi t JOIN peminjam p ON p.id_peminjam=t.id_peminjam JOIN buku b ON b.id_buku=t.id_buku
                    WHERE t.status IN ('DIPINJAM','TERLAMBAT') AND (p.nim LIKE ? OR t.kode_transaksi LIKE ?)""",
                 (f"%{cari}%", f"%{cari}%"))
 
@@ -1035,10 +1035,10 @@ def halaman_denda():
     rows = db.q(
         """SELECT t.*, p.nama AS nama_peminjam, b.judul, b.kode_buku
            FROM transaksi t
-           JOIN peminjam p ON p.id=t.id_peminjam
-           JOIN buku b ON b.id=t.id_buku
+           JOIN peminjam p ON p.id_peminjam=t.id_peminjam
+           JOIN buku b ON b.id_buku=t.id_buku
            WHERE t.status='DIKEMBALIKAN' AND t.denda_lunas=1 AND t.total_denda>0
-           ORDER BY p.nama """ + urutan + ", t.id DESC"
+           ORDER BY p.nama """ + urutan + ", t.id_transaksi DESC"
     )
     denda_rows = []
     for transaksi in rows:
@@ -1117,7 +1117,7 @@ def halaman_master_buku():
 
     edit_id = st.session_state.get("mode_edit_buku")
     if boleh_ubah and edit_id is not None:
-        buku_edit = db.q("SELECT * FROM buku WHERE id=?", (edit_id,))
+        buku_edit = db.q("SELECT * FROM buku WHERE id_buku=?", (edit_id,))
         if not buku_edit:
             st.session_state["mode_edit_buku"] = None
             st.error("Buku yang akan diedit tidak ditemukan.")
@@ -1199,7 +1199,7 @@ def halaman_master_buku():
                     try:
                         tulis(
                             """UPDATE buku SET isbn=?, judul=?, kategori=?, id_penulis=?, id_penerbit=?,
-                               tahun_terbit=?, stok_total=?, stok_tersedia=? WHERE id=?""",
+                               tahun_terbit=?, stok_total=?, stok_tersedia=? WHERE id_buku=?""",
                             (
                                 data_edit["isbn"], data_edit["judul"], data_edit["kategori"],
                                 data_edit["id_penulis"], data_edit["id_penerbit"], data_edit["tahun_terbit"],
@@ -1225,7 +1225,7 @@ def halaman_master_buku():
                         st.session_state["konfirmasi_buku"] = None
                         flash("Buku tidak dapat dihapus karena sudah tercatat dalam riwayat transaksi.", "error")
                         st.rerun()
-                    tulis("DELETE FROM buku WHERE id=?", (konfirmasi["id"],))
+                    tulis("DELETE FROM buku WHERE id_buku=?", (konfirmasi["id"],))
                     _catat_aktivitas(
                         "HAPUS", "buku", konfirmasi["id"], "Data buku dihapus."
                     )
@@ -1271,7 +1271,7 @@ def halaman_master_buku():
     st.markdown("<hr style='margin:0; border:1px solid #e5e7eb'>", unsafe_allow_html=True)
 
     sql = """SELECT b.*, pn.nama_penulis, pb.nama_penerbit FROM buku b
-             JOIN penulis pn ON pn.id=b.id_penulis JOIN penerbit pb ON pb.id=b.id_penerbit WHERE 1=1"""
+             JOIN penulis pn ON pn.id_penulis=b.id_penulis JOIN penerbit pb ON pb.id_penerbit=b.id_penerbit WHERE 1=1"""
     params = []
     for key, column in (
         ("buku_filter_kat", "b.kategori"),
@@ -1403,7 +1403,7 @@ def halaman_master_anggota():
 
     edit_id = st.session_state.get("mode_edit_peminjam")
     if boleh_ubah and edit_id is not None:
-        rows = db.q("SELECT * FROM peminjam WHERE id=?", (edit_id,))
+        rows = db.q("SELECT * FROM peminjam WHERE id_peminjam=?", (edit_id,))
         if not rows:
             st.session_state["mode_edit_peminjam"] = None
             st.error("Anggota yang akan diedit tidak ditemukan.")
@@ -1523,7 +1523,7 @@ def halaman_master_anggota():
                     try:
                         tulis(
                             """UPDATE peminjam SET nim=?, nama=?, program_studi=?, jurusan=?, kelas=?,
-                               no_whatsapp=? WHERE id=?""",
+                               no_whatsapp=? WHERE id_peminjam=?""",
                             (
                                 anggota_baru["nim"], anggota_baru["nama"], anggota_baru["program_studi"],
                                 anggota_baru["jurusan"], anggota_baru["kelas"], anggota_baru["no_whatsapp"],
@@ -1550,7 +1550,7 @@ def halaman_master_anggota():
                         st.session_state["konfirmasi_peminjam"] = None
                         flash("Anggota tidak dapat dihapus karena sudah tercatat dalam riwayat transaksi.", "error")
                         st.rerun()
-                    tulis("DELETE FROM peminjam WHERE id=?", (konfirmasi["id"],))
+                    tulis("DELETE FROM peminjam WHERE id_peminjam=?", (konfirmasi["id"],))
                     _catat_aktivitas(
                         "HAPUS", "peminjam", konfirmasi["id"], "Data anggota dihapus."
                     )
@@ -1686,7 +1686,7 @@ def halaman_master_penulis():
 
     edit_id = st.session_state.get("mode_edit_penulis")
     if boleh_ubah and edit_id is not None:
-        rows = db.q("SELECT * FROM penulis WHERE id=?", (edit_id,))
+        rows = db.q("SELECT * FROM penulis WHERE id_penulis=?", (edit_id,))
         if not rows:
             st.session_state["mode_edit_penulis"] = None
             st.error("Penulis yang akan diedit tidak ditemukan.")
@@ -1704,7 +1704,7 @@ def halaman_master_penulis():
                     else:
                         try:
                             tulis(
-                                "UPDATE penulis SET nama_penulis=? WHERE id=?",
+                                "UPDATE penulis SET nama_penulis=? WHERE id_penulis=?",
                                 (nama_edit.strip(), edit_id),
                             )
                             _catat_aktivitas(
@@ -1735,7 +1735,7 @@ def halaman_master_penulis():
     c1.selectbox("Urut Nama", ["A-Z", "Z-A"], key="pn_sort", label_visibility="collapsed")
     c2.markdown("**Aksi**")
 
-    sql = "SELECT p.*, (SELECT COUNT(*) FROM buku b WHERE b.id_penulis=p.id) as jml_buku FROM penulis p"
+    sql = "SELECT p.*, (SELECT COUNT(*) FROM buku b WHERE b.id_penulis=p.id_penulis) as jml_buku FROM penulis p"
     params = []
     if st.session_state["pn_search_query"]:
         sql += " WHERE p.nama_penulis LIKE ?"
@@ -1762,7 +1762,7 @@ def halaman_master_penulis():
                     if p["jml_buku"] > 0:
                         st.error("Tidak dapat menghapus data karena masih terdapat buku terkait.")
                     else:
-                        tulis("DELETE FROM penulis WHERE id=?", (p["id"],))
+                        tulis("DELETE FROM penulis WHERE id_penulis=?", (p["id"],))
                         _catat_aktivitas(
                             "HAPUS", "penulis", p["id"], "Data penulis dihapus."
                         )
@@ -1807,7 +1807,7 @@ def halaman_master_penerbit():
 
     edit_id = st.session_state.get("mode_edit_penerbit")
     if boleh_ubah and edit_id is not None:
-        rows = db.q("SELECT * FROM penerbit WHERE id=?", (edit_id,))
+        rows = db.q("SELECT * FROM penerbit WHERE id_penerbit=?", (edit_id,))
         if not rows:
             st.session_state["mode_edit_penerbit"] = None
             st.error("Penerbit yang akan diedit tidak ditemukan.")
@@ -1825,7 +1825,7 @@ def halaman_master_penerbit():
                     else:
                         try:
                             tulis(
-                                "UPDATE penerbit SET nama_penerbit=? WHERE id=?",
+                                "UPDATE penerbit SET nama_penerbit=? WHERE id_penerbit=?",
                                 (nama_edit.strip(), edit_id),
                             )
                             _catat_aktivitas(
@@ -1857,7 +1857,7 @@ def halaman_master_penerbit():
     c1.selectbox("Urut Nama", ["A-Z", "Z-A"], key="pt_sort", label_visibility="collapsed")
     c2.markdown("**Aksi**")
 
-    sql = "SELECT pt.*, (SELECT COUNT(*) FROM buku b WHERE b.id_penerbit=pt.id) as jml_buku FROM penerbit pt"
+    sql = "SELECT pt.*, (SELECT COUNT(*) FROM buku b WHERE b.id_penerbit=pt.id_penerbit) as jml_buku FROM penerbit pt"
     params = []
     if st.session_state["pt_search_query"]:
         sql += " WHERE pt.nama_penerbit LIKE ?"
@@ -1884,7 +1884,7 @@ def halaman_master_penerbit():
                     if p["jml_buku"] > 0:
                         st.error("Tidak dapat menghapus data karena masih terdapat buku terkait.")
                     else:
-                        tulis("DELETE FROM penerbit WHERE id=?", (p["id"],))
+                        tulis("DELETE FROM penerbit WHERE id_penerbit=?", (p["id"],))
                         _catat_aktivitas(
                             "HAPUS", "penerbit", p["id"], "Data penerbit dihapus."
                         )
@@ -1930,7 +1930,7 @@ def halaman_master_kategori():
 
     edit_id = st.session_state.get("mode_edit_kategori")
     if boleh_ubah and edit_id is not None:
-        rows = db.q("SELECT * FROM kategori_buku WHERE id=?", (edit_id,))
+        rows = db.q("SELECT * FROM kategori_buku WHERE id_kategori_buku=?", (edit_id,))
         if not rows:
             st.session_state["mode_edit_kategori"] = None
             st.error("Kategori yang akan diedit tidak ditemukan.")
@@ -2016,7 +2016,7 @@ def halaman_master_kategori():
                             "Kategori tidak dapat dihapus karena masih digunakan oleh buku."
                         )
                     else:
-                        tulis("DELETE FROM kategori_buku WHERE id=?", (item["id"],))
+                        tulis("DELETE FROM kategori_buku WHERE id_kategori_buku=?", (item["id"],))
                         _catat_aktivitas(
                             "HAPUS", "kategori", item["id"], "Data kategori dihapus."
                         )
@@ -2408,7 +2408,7 @@ def tampilkan_detail_transaksi(id_trx):
     st.subheader("Riwayat WhatsApp Transaksi")
     log_wa = db.q(
         """SELECT jenis, no_tujuan, isi_pesan, status, waktu_kirim
-           FROM log_whatsapp WHERE id_transaksi=? AND status='TERKIRIM' ORDER BY id DESC""",
+           FROM log_whatsapp WHERE id_transaksi=? AND status='TERKIRIM' ORDER BY id_log_whatsapp DESC""",
         (id_trx,),
     )
     for log in log_wa:
@@ -2467,10 +2467,10 @@ def tampilkan_detail_transaksi(id_trx):
 def tampilkan_detail_peminjam(id_pem):
     st.title("Profil Anggota")
     if st.button("Kembali", icon=":material/arrow_back:"): tutup_detail(); st.rerun()
-    p = db.q("SELECT * FROM peminjam WHERE id=?", (id_pem,))[0]
+    p = db.q("SELECT * FROM peminjam WHERE id_peminjam=?", (id_pem,))[0]
     st.markdown(f"**NIM:** {p['nim']}  \n**Nama:** {p['nama']}  \n**Prodi:** {p['program_studi']}  \n**Jurusan:** {p['jurusan']}  \n**Kelas:** {p['kelas']}  \n**WA:** {p['no_whatsapp']}")
     st.subheader("Riwayat Transaksi")
-    rows = db.q("SELECT t.*, b.judul FROM transaksi t JOIN buku b ON b.id=t.id_buku WHERE t.id_peminjam=? ORDER BY t.id DESC", (id_pem,))
+    rows = db.q("SELECT t.*, b.judul FROM transaksi t JOIN buku b ON b.id_buku=t.id_buku WHERE t.id_peminjam=? ORDER BY t.id_transaksi DESC", (id_pem,))
     if not rows: st.info("Belum ada riwayat.")
     for t in rows:
         c1, c2, c3 = st.columns([2, 4, 2])
@@ -2481,12 +2481,12 @@ def tampilkan_detail_peminjam(id_pem):
 def tampilkan_detail_buku(id_buk):
     st.title("Detail Buku")
     if st.button("Kembali", icon=":material/arrow_back:"): tutup_detail(); st.rerun()
-    b = db.q("SELECT b.*, pn.nama_penulis, pb.nama_penerbit FROM buku b JOIN penulis pn ON pn.id=b.id_penulis JOIN penerbit pb ON pb.id=b.id_penerbit WHERE b.id=?", (id_buk,))[0]
+    b = db.q("SELECT b.*, pn.nama_penulis, pb.nama_penerbit FROM buku b JOIN penulis pn ON pn.id_penulis=b.id_penulis JOIN penerbit pb ON pb.id_penerbit=b.id_penerbit WHERE b.id_buku=?", (id_buk,))[0]
     tahun_terbit = b["tahun_terbit"] or "Tidak tercantum"
     st.markdown(f"**{b['kode_buku']} — {b['judul']}**  \nISBN: {b['isbn']} | Penulis: {b['nama_penulis']} | Penerbit: {b['nama_penerbit']} | Tahun terbit: {tahun_terbit}")
     st.markdown(f"**Stok:** {b['stok_tersedia']} tersedia / {b['stok_total']} total")
     st.subheader("Riwayat Peminjaman")
-    rows = db.q("SELECT t.*, p.nama AS nama_peminjam, p.nim FROM transaksi t JOIN peminjam p ON p.id=t.id_peminjam WHERE t.id_buku=? ORDER BY t.id DESC", (id_buk,))
+    rows = db.q("SELECT t.*, p.nama AS nama_peminjam, p.nim FROM transaksi t JOIN peminjam p ON p.id_peminjam=t.id_peminjam WHERE t.id_buku=? ORDER BY t.id_transaksi DESC", (id_buk,))
     if not rows: st.info("Belum pernah dipinjam."); return
     for t in rows:
         c1, c2, c3 = st.columns([2, 4, 2])

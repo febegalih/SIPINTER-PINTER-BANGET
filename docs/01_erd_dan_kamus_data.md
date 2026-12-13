@@ -1,142 +1,130 @@
 # ERD dan Kamus Data SIPINTER
 
 ERD ini mengikuti definisi tabel pada `SKEMA` di `database.py`. Diagram dapat
-dirender langsung oleh GitHub karena menggunakan Mermaid. Skema berisi 14
-tabel dan 8 foreign key yang dideklarasikan SQLite.
+dirender langsung oleh GitHub karena menggunakan Mermaid. Setiap PK integer
+memakai nama khusus sesuai tabel, sedangkan FK memakai nama tabel induknya.
+Skema berisi 14 tabel dan 8 foreign key yang dideklarasikan SQLite.
 
 ```mermaid
 erDiagram
-    PENGGUNA {
-        INTEGER id PK
-        TEXT username UK
-        TEXT password_hash
-        TEXT role "petugas | kepala | pimpinan"
-        INTEGER aktif
-        TEXT dibuat_pada
-    }
+    pengguna ||--o| sesi_pengguna : "memiliki"
+    pengguna o|--o{ jejak_audit : "melakukan"
+    peminjam ||--o{ transaksi : "memiliki"
+    buku ||--o{ transaksi : "dipinjam"
+    penulis ||--o{ buku : "menulis"
+    penerbit ||--o{ buku : "menerbitkan"
+    transaksi ||--o{ log_whatsapp : "menghasilkan"
+    buku o|--|| master_buku_ref : "dipetakan"
+    kategori_buku ||..o{ buku : "mengelompokkan secara logis"
+    pengguna o|..o{ transaksi : "membuat"
+    pengguna o|..o{ transaksi : "membatalkan"
 
-    SESI_PENGGUNA {
-        INTEGER id_pengguna PK, FK
-        TEXT token_hash UK
-        REAL dibuat_pada
-        REAL aktivitas_terakhir
+    pengguna {
+        int id_pengguna PK
+        string username UK
+        string password_hash
+        string role
+        int aktif
+        datetime dibuat_pada
     }
-
-    JEJAK_AUDIT {
-        INTEGER id PK
-        INTEGER id_pengguna FK "nullable"
-        TEXT username
-        TEXT aksi
-        TEXT entitas
-        INTEGER id_entitas "nullable"
-        TEXT rincian "nullable"
-        TEXT dibuat_pada
+    sesi_pengguna {
+        int id_pengguna PK, FK
+        string token_hash UK
+        real dibuat_pada
+        real aktivitas_terakhir
     }
-
-    PEMINJAM {
-        INTEGER id PK
-        TEXT nim UK
-        TEXT nama
-        TEXT program_studi
-        TEXT jurusan
-        TEXT kelas
-        TEXT no_whatsapp
+    jejak_audit {
+        int id_jejak_audit PK
+        int id_pengguna FK "nullable"
+        string username
+        string aksi
+        string entitas
+        int id_entitas "nullable"
+        string rincian "nullable"
+        datetime dibuat_pada
     }
-
-    BUKU {
-        INTEGER id PK
-        TEXT kode_buku UK
-        TEXT isbn
-        TEXT judul
-        TEXT kategori "relasi logis ke KATEGORI_BUKU.nama_kategori"
-        INTEGER id_penulis FK
-        INTEGER id_penerbit FK
-        INTEGER tahun_terbit
-        INTEGER stok_total
-        INTEGER stok_tersedia
+    peminjam {
+        int id_peminjam PK
+        string nim UK
+        string nama
+        string program_studi
+        string jurusan
+        string kelas
+        string no_whatsapp
     }
-
-    TRANSAKSI {
-        INTEGER id PK
-        TEXT kode_transaksi UK
-        INTEGER id_peminjam FK
-        INTEGER id_buku FK
-        TEXT tanggal_pinjam
-        TEXT tanggal_tenggat
-        INTEGER jumlah_perpanjang
-        TEXT tanggal_kembali "nullable"
-        INTEGER hari_terlambat
-        INTEGER total_denda
-        INTEGER denda_lunas
-        TEXT status
-        INTEGER dibuat_oleh "nullable, relasi logis"
-        TEXT dibuat_oleh_nama "nullable"
-        INTEGER dibatalkan_oleh "nullable, relasi logis"
-        TEXT dibatalkan_oleh_nama "nullable"
-        TEXT dibatalkan_pada "nullable"
-        TEXT alasan_pembatalan "nullable"
+    buku {
+        int id_buku PK
+        string kode_buku UK
+        string isbn
+        string judul
+        string kategori "relasi logis"
+        int id_penulis FK
+        int id_penerbit FK
+        int tahun_terbit
+        int stok_total
+        int stok_tersedia
     }
-
-    LOG_WHATSAPP {
-        INTEGER id PK
-        INTEGER id_transaksi FK
-        TEXT jenis
-        TEXT no_tujuan
-        TEXT isi_pesan
-        TEXT status
-        TEXT waktu_kirim
+    transaksi {
+        int id_transaksi PK
+        string kode_transaksi UK
+        int id_peminjam FK
+        int id_buku FK
+        date tanggal_pinjam
+        date tanggal_tenggat
+        int jumlah_perpanjang
+        date tanggal_kembali "nullable"
+        int hari_terlambat
+        int total_denda
+        int denda_lunas
+        string status
+        int dibuat_oleh "relasi logis, nullable"
+        string dibuat_oleh_nama "nullable"
+        int dibatalkan_oleh "relasi logis, nullable"
+        string dibatalkan_oleh_nama "nullable"
+        datetime dibatalkan_pada "nullable"
+        string alasan_pembatalan "nullable"
     }
-
-    KATEGORI_BUKU {
-        INTEGER id PK
-        TEXT nama_kategori UK
-        TEXT kode UK
+    log_whatsapp {
+        int id_log_whatsapp PK
+        int id_transaksi FK
+        string jenis
+        string no_tujuan
+        string isi_pesan
+        string status
+        datetime waktu_kirim
     }
-
-    PENULIS {
-        INTEGER id PK
-        TEXT nama_penulis UK
+    kategori_buku {
+        int id_kategori_buku PK
+        string nama_kategori UK
+        string kode UK
     }
-
-    PENERBIT {
-        INTEGER id PK
-        TEXT nama_penerbit UK
+    penulis {
+        int id_penulis PK
+        string nama_penulis UK
     }
-
-    PENGATURAN {
-        INTEGER id PK
-        INTEGER lama_pinjam
-        INTEGER maks_perpanjang
-        INTEGER tarif_denda_per_hari
-        TEXT token_whatsapp "nullable"
+    penerbit {
+        int id_penerbit PK
+        string nama_penerbit UK
     }
-
-    MASTER_DATA_SYNC {
-        TEXT sumber PK
-        TEXT checksum
+    pengaturan {
+        int id_pengaturan PK
+        int lama_pinjam
+        int maks_perpanjang
+        int tarif_denda_per_hari
+        string token_whatsapp "nullable"
     }
-
-    MASTER_BUKU_REF {
-        TEXT kode_sumber PK
-        INTEGER id_buku FK, UK
+    master_data_sync {
+        string sumber PK
+        string checksum
     }
-
-    MIGRASI_AUTENTIKASI {
-        TEXT versi PK
-        TEXT diterapkan_pada
+    master_buku_ref {
+        string kode_sumber PK
+        int id_buku FK, UK
     }
-
-    PENGGUNA ||--o| SESI_PENGGUNA : memiliki
-    PENGGUNA o|--o{ JEJAK_AUDIT : melakukan
-    PENGGUNA o|..o{ TRANSAKSI : membuat
-    PENGGUNA o|..o{ TRANSAKSI : membatalkan
-    PEMINJAM ||--o{ TRANSAKSI : meminjam
-    BUKU ||--o{ TRANSAKSI : dirujuk_oleh_id_buku
-    TRANSAKSI ||--o{ LOG_WHATSAPP : menghasilkan
-    PENULIS ||--o{ BUKU : menulis
-    PENERBIT ||--o{ BUKU : menerbitkan
-    KATEGORI_BUKU ||..o{ BUKU : mengelompokkan_secara_logis
-    BUKU o|--|| MASTER_BUKU_REF : dirujuk
+    migrasi_autentikasi {
+        string versi PK
+        datetime diterapkan_pada
+    }
 ```
 
 **Keterangan relasi:** garis utuh (`--`) menunjukkan foreign key yang
@@ -144,12 +132,15 @@ dideklarasikan pada skema SQLite. Garis putus-putus (`..`) menunjukkan relasi
 logis yang tidak memiliki constraint foreign key. Karena itu, relasi `BUKU`
 ke `TRANSAKSI` harus menuju `TRANSAKSI.id_buku`; sementara `dibuat_oleh` dan
 `dibatalkan_oleh` bukan foreign key database. `BUKU.kategori` menyimpan nama
-kategori, bukan `KATEGORI_BUKU.id`.
+kategori, bukan `kategori_buku.id_kategori_buku`.
 
-`id` adalah primary key yang unik **di dalam tabel tempat kolom itu berada**.
-Dengan demikian `PENGGUNA.id = 1` dan `BUKU.id = 1` boleh muncul bersamaan;
-keduanya tidak bertabrakan. Foreign key selalu menunjuk pasangan tabel dan
-kolom yang spesifik, misalnya `TRANSAKSI.id_buku -> BUKU.id`.
+Setiap primary key memiliki nama unik sesuai tabel, misalnya
+`pengguna.id_pengguna` dan `buku.id_buku`. Foreign key selalu menunjuk pasangan
+tabel dan kolom yang spesifik, misalnya
+`transaksi.id_buku -> buku.id_buku`.
+Inisialisasi database mengganti nama kolom PK generik pada database lama tanpa
+mengubah nilai ID atau alur transaksi; akses aplikasi lama `row["id"]` tetap
+disediakan sebagai alias kompatibilitas.
 
 `JEJAK_AUDIT.id_pengguna` adalah foreign key nullable. Jika akun dihapus,
 kode aplikasi mengosongkan referensi pengguna tersebut agar riwayat audit
@@ -165,14 +156,14 @@ lain.
 
 | Tabel induk (PK) | Tabel anak (FK) | Kardinalitas | Penghapusan induk | Makna |
 |---|---|---|---|---|
-| `pengguna.id` | `sesi_pengguna.id_pengguna` | Satu akun memiliki nol atau satu sesi aktif; satu sesi milik tepat satu akun | `CASCADE` | Sesi dihapus otomatis bersama akun. |
-| `pengguna.id` | `jejak_audit.id_pengguna` | Satu akun dapat tercatat di banyak baris audit; satu baris audit memiliki nol atau satu akun terkait | `NO ACTION`; aplikasi mengosongkan FK lebih dulu saat akun dihapus | Snapshot `username` menjaga audit tetap terbaca. |
-| `peminjam.id` | `transaksi.id_peminjam` | Satu peminjam dapat mempunyai banyak transaksi; satu transaksi mempunyai tepat satu peminjam | `NO ACTION` | Riwayat tidak boleh menunjuk ke peminjam yang tidak ada. |
-| `buku.id` | `transaksi.id_buku` | Satu buku dapat dirujuk banyak transaksi; satu transaksi mempunyai tepat satu buku | `NO ACTION` | Kolom transaksi yang menjadi FK adalah `id_buku`. |
-| `penulis.id` | `buku.id_penulis` | Satu penulis dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penulis | `NO ACTION` | Data penulis katalog. |
-| `penerbit.id` | `buku.id_penerbit` | Satu penerbit dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penerbit | `NO ACTION` | Data penerbit katalog. |
-| `transaksi.id` | `log_whatsapp.id_transaksi` | Satu transaksi dapat mempunyai banyak log pesan; satu log terkait ke tepat satu transaksi | `NO ACTION` | Riwayat notifikasi transaksi. |
-| `buku.id` | `master_buku_ref.id_buku` | Satu buku dipetakan ke nol atau satu referensi master; satu referensi menunjuk tepat satu buku | `CASCADE` | Kode sumber master unik dan relasinya tidak dipakai sebagai riwayat transaksi. |
+| `pengguna.id_pengguna` | `sesi_pengguna.id_pengguna` | Satu akun memiliki nol atau satu sesi aktif; satu sesi milik tepat satu akun | `CASCADE` | Sesi dihapus otomatis bersama akun. |
+| `pengguna.id_pengguna` | `jejak_audit.id_pengguna` | Satu akun dapat tercatat di banyak baris audit; satu baris audit memiliki nol atau satu akun terkait | `NO ACTION`; aplikasi mengosongkan FK lebih dulu saat akun dihapus | Snapshot `username` menjaga audit tetap terbaca. |
+| `peminjam.id_peminjam` | `transaksi.id_peminjam` | Satu peminjam dapat mempunyai banyak transaksi; satu transaksi mempunyai tepat satu peminjam | `NO ACTION` | Riwayat tidak boleh menunjuk ke peminjam yang tidak ada. |
+| `buku.id_buku` | `transaksi.id_buku` | Satu buku dapat dirujuk banyak transaksi; satu transaksi mempunyai tepat satu buku | `NO ACTION` | Kolom transaksi yang menjadi FK adalah `id_buku`. |
+| `penulis.id_penulis` | `buku.id_penulis` | Satu penulis dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penulis | `NO ACTION` | Data penulis katalog. |
+| `penerbit.id_penerbit` | `buku.id_penerbit` | Satu penerbit dapat terhubung ke banyak buku; satu buku mempunyai tepat satu penerbit | `NO ACTION` | Data penerbit katalog. |
+| `transaksi.id_transaksi` | `log_whatsapp.id_transaksi` | Satu transaksi dapat mempunyai banyak log pesan; satu log terkait ke tepat satu transaksi | `NO ACTION` | Riwayat notifikasi transaksi. |
+| `buku.id_buku` | `master_buku_ref.id_buku` | Satu buku dipetakan ke nol atau satu referensi master; satu referensi menunjuk tepat satu buku | `CASCADE` | Kode sumber master unik dan relasinya tidak dipakai sebagai riwayat transaksi. |
 
 Kategori bukan relasi FK: `buku.kategori` menyimpan teks nama kategori, sementara
 `kategori_buku.nama_kategori` mempunyai nilai unik. `transaksi.dibuat_oleh` dan
@@ -215,19 +206,19 @@ relasi logis pada diagram.
 
 | Tabel | Kolom (tipe; kunci/nullable/default penting) |
 |---|---|
-| `pengguna` | `id` INTEGER PK; `username` TEXT UNIQUE NOT NULL; `password_hash` TEXT NOT NULL; `role` TEXT NOT NULL, CHECK `kepala/petugas/pimpinan`; `aktif` INTEGER NOT NULL DEFAULT 1, CHECK 0/1; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
-| `sesi_pengguna` | `id_pengguna` INTEGER PK, FK → `pengguna.id` ON DELETE CASCADE; `token_hash` TEXT UNIQUE NOT NULL; `dibuat_pada`, `aktivitas_terakhir` REAL NOT NULL. |
-| `jejak_audit` | `id` INTEGER PK; `id_pengguna` INTEGER nullable FK → `pengguna.id`; `username`, `aksi`, `entitas` TEXT NOT NULL; `id_entitas` INTEGER nullable; `rincian` TEXT nullable; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
-| `peminjam` | `id` INTEGER PK; `nim` TEXT UNIQUE NOT NULL; `nama`, `program_studi`, `jurusan`, `kelas`, `no_whatsapp` TEXT NOT NULL. Data seed memakai identitas sintetis. |
-| `buku` | `id` INTEGER PK; `kode_buku` TEXT UNIQUE NOT NULL; `isbn`, `judul`, `kategori` TEXT NOT NULL; `id_penulis` INTEGER NOT NULL FK → `penulis.id`; `id_penerbit` INTEGER NOT NULL FK → `penerbit.id`; `tahun_terbit` INTEGER NOT NULL; `stok_total`, `stok_tersedia` INTEGER NOT NULL DEFAULT 0. `kategori` bukan FK. |
-| `transaksi` | `id` INTEGER PK; `kode_transaksi` TEXT UNIQUE NOT NULL; `id_peminjam` INTEGER NOT NULL FK → `peminjam.id`; `id_buku` INTEGER NOT NULL FK → `buku.id`; `tanggal_pinjam`, `tanggal_tenggat` TEXT NOT NULL; `jumlah_perpanjang` INTEGER NOT NULL DEFAULT 0; `tanggal_kembali` TEXT nullable; `hari_terlambat`, `total_denda`, `denda_lunas` INTEGER NOT NULL DEFAULT 0; `status` TEXT NOT NULL DEFAULT `DIPINJAM`; `dibuat_oleh`, `dibatalkan_oleh` INTEGER nullable (relasi logis); `dibuat_oleh_nama`, `dibatalkan_oleh_nama`, `dibatalkan_pada`, `alasan_pembatalan` TEXT nullable. |
-| `log_whatsapp` | `id` INTEGER PK; `id_transaksi` INTEGER NOT NULL FK → `transaksi.id`; `jenis`, `no_tujuan`, `isi_pesan`, `status`, `waktu_kirim` TEXT NOT NULL. |
-| `kategori_buku` | `id` INTEGER PK; `nama_kategori`, `kode` TEXT UNIQUE NOT NULL. |
-| `penulis` | `id` INTEGER PK; `nama_penulis` TEXT UNIQUE NOT NULL. |
-| `penerbit` | `id` INTEGER PK; `nama_penerbit` TEXT UNIQUE NOT NULL. |
-| `pengaturan` | `id` INTEGER PK CHECK `id = 1`; `lama_pinjam` INTEGER NOT NULL DEFAULT 7; `maks_perpanjang` INTEGER NOT NULL DEFAULT 1; `tarif_denda_per_hari` INTEGER NOT NULL DEFAULT 1000; `token_whatsapp` TEXT nullable DEFAULT string kosong. |
+| `pengguna` | `id_pengguna` INTEGER PK; `username` TEXT UNIQUE NOT NULL; `password_hash` TEXT NOT NULL; `role` TEXT NOT NULL, CHECK `kepala/petugas/pimpinan`; `aktif` INTEGER NOT NULL DEFAULT 1, CHECK 0/1; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
+| `sesi_pengguna` | `id_pengguna` INTEGER PK, FK → `pengguna.id_pengguna` ON DELETE CASCADE; `token_hash` TEXT UNIQUE NOT NULL; `dibuat_pada`, `aktivitas_terakhir` REAL NOT NULL. |
+| `jejak_audit` | `id_jejak_audit` INTEGER PK; `id_pengguna` INTEGER nullable FK → `pengguna.id_pengguna`; `username`, `aksi`, `entitas` TEXT NOT NULL; `id_entitas` INTEGER nullable; `rincian` TEXT nullable; `dibuat_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
+| `peminjam` | `id_peminjam` INTEGER PK; `nim` TEXT UNIQUE NOT NULL; `nama`, `program_studi`, `jurusan`, `kelas`, `no_whatsapp` TEXT NOT NULL. Data seed memakai identitas sintetis. |
+| `buku` | `id_buku` INTEGER PK; `kode_buku` TEXT UNIQUE NOT NULL; `isbn`, `judul`, `kategori` TEXT NOT NULL; `id_penulis` INTEGER NOT NULL FK → `penulis.id_penulis`; `id_penerbit` INTEGER NOT NULL FK → `penerbit.id_penerbit`; `tahun_terbit` INTEGER NOT NULL; `stok_total`, `stok_tersedia` INTEGER NOT NULL DEFAULT 0. `kategori` bukan FK. |
+| `transaksi` | `id_transaksi` INTEGER PK; `kode_transaksi` TEXT UNIQUE NOT NULL; `id_peminjam` INTEGER NOT NULL FK → `peminjam.id_peminjam`; `id_buku` INTEGER NOT NULL FK → `buku.id_buku`; `tanggal_pinjam`, `tanggal_tenggat` TEXT NOT NULL; `jumlah_perpanjang` INTEGER NOT NULL DEFAULT 0; `tanggal_kembali` TEXT nullable; `hari_terlambat`, `total_denda`, `denda_lunas` INTEGER NOT NULL DEFAULT 0; `status` TEXT NOT NULL DEFAULT `DIPINJAM`; `dibuat_oleh`, `dibatalkan_oleh` INTEGER nullable (relasi logis); `dibuat_oleh_nama`, `dibatalkan_oleh_nama`, `dibatalkan_pada`, `alasan_pembatalan` TEXT nullable. |
+| `log_whatsapp` | `id_log_whatsapp` INTEGER PK; `id_transaksi` INTEGER NOT NULL FK → `transaksi.id_transaksi`; `jenis`, `no_tujuan`, `isi_pesan`, `status`, `waktu_kirim` TEXT NOT NULL. |
+| `kategori_buku` | `id_kategori_buku` INTEGER PK; `nama_kategori`, `kode` TEXT UNIQUE NOT NULL. |
+| `penulis` | `id_penulis` INTEGER PK; `nama_penulis` TEXT UNIQUE NOT NULL. |
+| `penerbit` | `id_penerbit` INTEGER PK; `nama_penerbit` TEXT UNIQUE NOT NULL. |
+| `pengaturan` | `id_pengaturan` INTEGER PK CHECK `id_pengaturan = 1`; `lama_pinjam` INTEGER NOT NULL DEFAULT 7; `maks_perpanjang` INTEGER NOT NULL DEFAULT 1; `tarif_denda_per_hari` INTEGER NOT NULL DEFAULT 1000; `token_whatsapp` TEXT nullable DEFAULT string kosong. |
 | `master_data_sync` | `sumber` TEXT PK; `checksum` TEXT NOT NULL. |
-| `master_buku_ref` | `kode_sumber` TEXT PK; `id_buku` INTEGER NOT NULL UNIQUE FK → `buku.id` ON DELETE CASCADE. |
+| `master_buku_ref` | `kode_sumber` TEXT PK; `id_buku` INTEGER NOT NULL UNIQUE FK → `buku.id_buku` ON DELETE CASCADE. |
 | `migrasi_autentikasi` | `versi` TEXT PK; `diterapkan_pada` TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP. |
 
 Database menggunakan SQLite. Nilai tanggal disimpan sebagai `TEXT`, sedangkan
