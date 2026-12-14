@@ -61,7 +61,8 @@ memiliki `perpustakaan.db`, lalu jalankan `python seed_simulasi.py` atau
 - **Buku**, **Anggota**, **Penulis**, **Penerbit**, dan **Kategori** dapat
   digunakan untuk melihat data master. Menu ini tidak memberikan izin ubah
   master kepada Petugas.
-- **Transaksi** menampilkan riwayat pada tanggal periode terpilih; cari dengan
+- **Transaksi** menampilkan riwayat pada bulan terpilih; pilih bulan kalender
+  dari menu periode (default mengikuti bulan berjalan), lalu cari dengan
   kode transaksi, nama/NIM simulasi, kode buku, atau judul. Filter status dan
   kategori juga tersedia.
 - **Denda** menampilkan transaksi yang telah dikembalikan dengan denda lunas;
@@ -136,7 +137,8 @@ peminjaman, pengembalian, master, atau pengelolaan akun.
 ### Membaca Dasbor Keputusan
 
 1. Buka **Dasbor Keputusan**.
-2. Pilih **Awal periode** dan **Akhir periode**.
+2. Pilih **Periode Bulan**. Awalnya otomatis bulan berjalan, misalnya
+   **Desember 2026**, dan pilihan akan mengikuti bulan/tahun berikutnya.
 3. Baca KPI:
    - **Peminjaman nonbatal**: semua transaksi pada periode selain
      `DIBATALKAN`.
@@ -147,22 +149,20 @@ peminjaman, pengembalian, master, atau pengelolaan akun.
 4. Grafik batang membandingkan transaksi `DIPINJAM`, `TERLAMBAT`, dan
    `DIKEMBALIKAN`. Tabel prioritas menampilkan paling banyak 10 transaksi
    terlambat, dimulai dari keterlambatan/denda terbesar.
-5. Bila periode kosong, pesan periode kosong ditampilkan. Bila tidak ada
-   tanggal pembanding setara atau nilai pembanding nol, persentase perubahan
-   tidak ditampilkan.
-6. Tekan **Unduh CSV periode** untuk mengunduh transaksi pada rentang tanggal.
+5. Bila bulan terpilih kosong, pesan periode kosong ditampilkan. Bila bulan
+   pembanding kosong atau bernilai nol, persentase perubahan tidak ditampilkan.
+6. Tekan **Unduh CSV periode** untuk mengunduh transaksi pada bulan terpilih.
    CSV juga menyimpan baris batal sebagai riwayat; keluarkan status
    `DIBATALKAN` saat mencocokkan KPI nonbatal.
 
-Pembanding tanggal kalender yang sama di bulan sebelumnya: rentang
-1–13 Desember dibandingkan dengan 1–13 November; satu bulan penuh
-dibandingkan dengan satu bulan penuh sebelumnya. Jika tidak ada rentang
-kalender setara, aplikasi menyatakan pembanding tidak tersedia.
+Pembanding selalu satu bulan kalender penuh sebelumnya. Contohnya,
+Desember 2026 dibandingkan dengan November 2026, lalu Januari 2027 dengan
+Desember 2026.
 
 ### Laporan
 
-Menu **Laporan** menyediakan ringkasan status dan tabel transaksi periode
-beserta tombol **Unduh Laporan CSV**. Kepala Perpustakaan juga dapat
+Menu **Laporan** menyediakan pilihan bulan, ringkasan status, dan tabel
+transaksi untuk bulan tersebut beserta tombol **Unduh Laporan CSV**. Kepala Perpustakaan juga dapat
 mengunduh tabel **Jejak Audit** melalui tombol **Unduh CSV Audit**. Untuk
 mengecek angka, jumlahkan
 transaksi nonbatal sesuai periode dan bandingkan dengan KPI; baris batal pada

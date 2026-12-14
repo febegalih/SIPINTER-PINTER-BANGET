@@ -66,7 +66,7 @@ Bukti otomatis       : test_keamanan.py::AuthenticationTests::test_cancellation_
 |---|---|
 | Siapa pembacanya dan keputusan apa yang diambil? | Pimpinan Perpustakaan membaca jumlah transaksi nonbatal, pengembalian, denda, dan transaksi terlambat untuk menentukan prioritas pengingat serta memantau layanan. |
 | Apa rumus KPI dan sumber datanya? | Semua KPI periode dihitung dari transaksi yang dikembalikan `laporan_transaksi_periode`. KPI nonbatal menghitung seluruh baris kecuali `DIBATALKAN`; KPI pengembalian menghitung `DIKEMBALIKAN`; KPI denda menjumlah `total_denda` tanpa transaksi batal. Kondisi saat ini menghitung transaksi berstatus `TERLAMBAT`. Grafik membagi transaksi nonbatal menurut status. |
-| Kapan periode dipakai dan apa pembanding setaranya? | Pimpinan memilih tanggal awal/akhir. Periode dalam satu bulan dibandingkan dengan tanggal kalender yang sama di bulan sebelumnya. Bulan penuh dibandingkan dengan bulan penuh sebelumnya. Jika tanggal setara tidak ada atau rentang melewati beberapa bulan, persentase pembanding tidak ditampilkan. KPI terlambat saat ini tidak mengikuti filter tanggal. |
+| Kapan periode dipakai dan apa pembanding setaranya? | Pimpinan memilih satu bulan kalender. Pilihan awal mengikuti bulan berjalan dan berganti otomatis mengikuti bulan/tahun saat ini. Bulan terpilih dibandingkan dengan bulan penuh sebelumnya. KPI terlambat saat ini tidak mengikuti filter bulan. |
 | Tindak lanjut apa yang dipilih dan bagaimana mengecek hasilnya? | Dahulukan daftar transaksi terlambat yang diurutkan menurut hari keterlambatan dan denda, kirim pengingat melalui prosedur perpustakaan, lalu pantau setelah transaksi dikembalikan. Periksa perubahan status dan jumlah terlambat saat ini. |
 
 ## 5. KPI, rumus, dan sumber
@@ -85,14 +85,10 @@ menampilkan paling banyak 10 transaksi `TERLAMBAT`, diurutkan dari
 
 ## 6. Periode, pembanding, dan periode kosong
 
-- Bila rentang tanggal berada di satu bulan, periode pembanding memakai
-  tanggal kalender yang sama pada bulan sebelumnya.
-- Bila filter mencakup satu bulan kalender penuh, pembandingnya adalah bulan
-  penuh sebelumnya, termasuk saat jumlah hari dalam kedua bulan berbeda.
-- Jika tanggal akhir/awal yang sama tidak ada pada bulan sebelumnya (contoh
-  30–31 Oktober dibanding September), atau rentang melintasi dua bulan,
-  aplikasi menyatakan tidak ada rentang setara dan tidak menampilkan
-  persentase.
+- Pengguna memilih satu bulan kalender, bukan rentang tanggal. Pilihan bulan
+  awal adalah bulan berjalan dan diperbarui otomatis saat bulan/tahun berganti.
+- Bulan terpilih selalu dibandingkan dengan bulan kalender penuh sebelumnya,
+  termasuk saat jumlah hari dalam kedua bulan berbeda.
 - Jika rentang pembanding ada tetapi jumlah transaksi nonbatalnya nol,
   aplikasi memberi keterangan pembanding nol dan tidak membagi dengan nol.
 - Jika periode pilihan kosong, aplikasi memberi pesan periode kosong dan KPI
@@ -100,14 +96,12 @@ menampilkan paling banyak 10 transaksi `TERLAMBAT`, diurutkan dari
 - KPI “Transaksi terlambat” menghitung keadaan terkini dan tidak berubah hanya
   karena filter periode diganti.
 
-**Contoh kalender untuk 2026:**
+**Contoh pilihan dan pembanding:**
 
-| Filter | Periode pembanding |
+| Bulan terpilih | Periode pembanding |
 |---|---|
-| 1–13 Desember 2026 | 1–13 November 2026 |
-| 1–31 Desember 2026 (bulan penuh) | 1–30 November 2026 (bulan penuh) |
-| 1–31 Januari 2026 (bulan penuh) | 1–31 Desember 2025 (bulan penuh) |
-| 30–31 Oktober 2026 | Tidak ada rentang tanggal kalender setara di September |
+| Desember 2026 | 1–30 November 2026 |
+| Januari 2027 | 1–31 Desember 2026 |
 
 ## 7. Rekonsiliasi KPI dan CSV
 

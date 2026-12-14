@@ -72,6 +72,29 @@ def _boleh_ubah_master():
     pengguna = st.session_state.get("pengguna_login") or {}
     return pengguna.get("role") == "kepala"
 
+
+def _pilih_periode_bulanan(kunci):
+    from laporan import daftar_bulan, label_bulan, rentang_bulan
+
+    bulan_ini = date.today().replace(day=1)
+    tanggal_terlama = db.q(
+        "SELECT MIN(tanggal_pinjam) AS tanggal_mulai FROM transaksi"
+    )[0]["tanggal_mulai"]
+    bulan_awal = (
+        date.fromisoformat(tanggal_terlama).replace(day=1)
+        if tanggal_terlama
+        else bulan_ini
+    )
+    bulan_awal = min(bulan_awal, bulan_ini)
+    bulan = st.selectbox(
+        "Periode Bulan",
+        daftar_bulan(bulan_awal, bulan_ini),
+        format_func=label_bulan,
+        key=f"{kunci}_{bulan_ini:%Y_%m}",
+    )
+    return rentang_bulan(bulan), label_bulan(bulan)
+
+
 css = Path(__file__).parent / "assets" / "style.css"
 logo_path = Path(__file__).parent / "assets" / "logo-sipinter.png"
 if css.exists():
@@ -505,21 +528,10 @@ def halaman_dashboard():
             unsafe_allow_html=True,
         )
 
-    hari_ini = date.today()
-    filter_periode = st.columns(2)
-    tanggal_mulai = filter_periode[0].date_input(
-        "Tanggal Mulai",
-        value=hari_ini - timedelta(days=30),
-        key="dashboard_tanggal_mulai",
+    (tanggal_mulai, tanggal_selesai), periode = _pilih_periode_bulanan(
+        "dashboard_periode"
     )
-    tanggal_selesai = filter_periode[1].date_input(
-        "Tanggal Selesai",
-        value=hari_ini,
-        key="dashboard_tanggal_selesai",
-    )
-    if tanggal_mulai > tanggal_selesai:
-        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
-        return
+    st.caption(f"Periode dashboard: {periode}")
 
     indikator = db.q(
         """SELECT
@@ -665,16 +677,8 @@ def halaman_dasbor_keputusan():
         "keterlambatan dan kebutuhan layanan dari data peminjaman simulasi."
     )
     hari_ini = date.today()
-    kolom_periode = st.columns(2)
-    mulai = kolom_periode[0].date_input(
-        "Awal periode", hari_ini.replace(day=1), key="decision_start"
-    )
-    selesai = kolom_periode[1].date_input(
-        "Akhir periode", hari_ini, key="decision_end"
-    )
-    if mulai > selesai:
-        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
-        return
+    (mulai, selesai), periode = _pilih_periode_bulanan("decision_periode")
+    st.caption(f"Periode keputusan: {periode}")
 
     data = db.laporan_transaksi_periode(mulai, selesai)
     from laporan import perubahan_persen, periode_sebelumnya, ringkasan_keputusan
@@ -784,24 +788,10 @@ def halaman_dasbor_keputusan():
 def halaman_transaksi():
     st.title("Transaksi")
 
-    hari_ini = date.today()
-    filter_periode = st.columns(2)
-    tanggal_mulai = filter_periode[0].date_input(
-        "Tanggal Mulai",
-        value=hari_ini - timedelta(days=30),
-        key="trx_tanggal_mulai",
+    (tanggal_mulai, tanggal_selesai), periode = _pilih_periode_bulanan(
+        "trx_periode"
     )
-    tanggal_selesai = filter_periode[1].date_input(
-        "Tanggal Selesai",
-        value=hari_ini,
-        key="trx_tanggal_selesai",
-    )
-    if tanggal_mulai > tanggal_selesai:
-        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
-        return
-    st.caption(
-        f"Periode transaksi: {tgl(tanggal_mulai)} – {tgl(tanggal_selesai)}"
-    )
+    st.caption(f"Periode transaksi: {periode}")
 
     cari = st.text_input(
         "Cari Transaksi",
@@ -2289,21 +2279,11 @@ def halaman_pengguna(pengguna):
 def halaman_laporan():
     st.title("Laporan Transaksi")
 
+    (tanggal_mulai, tanggal_selesai), periode = _pilih_periode_bulanan(
+        "laporan_periode"
+    )
     hari_ini = date.today()
-    c1, c2 = st.columns(2)
-    tanggal_mulai = c1.date_input(
-        "Tanggal Mulai",
-        value=hari_ini - timedelta(days=90),
-        key="laporan_tanggal_mulai",
-    )
-    tanggal_selesai = c2.date_input(
-        "Tanggal Selesai",
-        value=hari_ini,
-        key="laporan_tanggal_selesai",
-    )
-    if tanggal_mulai > tanggal_selesai:
-        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
-        return
+    st.caption(f"Periode laporan: {periode}")
 
     data = db.laporan_transaksi_periode(tanggal_mulai, tanggal_selesai)
     rekap = db.rekap_transaksi(tanggal_mulai, tanggal_selesai)

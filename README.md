@@ -114,6 +114,11 @@ ringkasan KPI dengan CSV, gunakan periode yang sama pada menu Dasbor Keputusan
 dan Laporan; aturan rekonsiliasinya ada di
 `docs/02_rancangan_akses_dan_dasbor.md`.
 
+Dashboard, Dasbor Keputusan, Transaksi, dan Laporan menggunakan pilihan satu
+bulan kalender, bukan rentang tanggal. Bulan berjalan dipilih otomatis dan
+pilihan akan berganti mengikuti bulan/tahun saat ini; riwayat bulan sebelumnya
+tetap dapat dipilih.
+
 ## Database kosong dan data simulasi
 
 File database lokal `perpustakaan.db` tidak dilacak Git. Pada instalasi baru,

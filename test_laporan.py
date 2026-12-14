@@ -2,15 +2,33 @@ import unittest
 from datetime import date
 
 from laporan import (
+    daftar_bulan,
     data_csv_audit,
     data_csv_transaksi,
+    label_bulan,
     perubahan_persen,
     periode_sebelumnya,
+    rentang_bulan,
     ringkasan_keputusan,
 )
 
 
 class ReportTests(unittest.TestCase):
+    def test_month_picker_defaults_forward_and_uses_full_calendar_months(self):
+        self.assertEqual(
+            daftar_bulan(date(2026, 11, 12), date(2027, 1, 14)),
+            [date(2027, 1, 1), date(2026, 12, 1), date(2026, 11, 1)],
+        )
+        self.assertEqual(label_bulan(date(2026, 12, 1)), "Desember 2026")
+        self.assertEqual(
+            rentang_bulan(date(2027, 2, 1)),
+            (date(2027, 2, 1), date(2027, 2, 28)),
+        )
+        self.assertEqual(
+            rentang_bulan(date(2028, 2, 1)),
+            (date(2028, 2, 1), date(2028, 2, 29)),
+        )
+
     def test_calendar_equivalent_periods_and_unavailable_ranges(self):
         self.assertEqual(
             periode_sebelumnya(date(2026, 12, 1), date(2026, 12, 13)),

@@ -6,7 +6,7 @@
 |---|---|
 | Lingkungan uji otomatis | Python 3.12.3, Streamlit 1.68.0, pandas 3.1.2, pytest 9.2.0; virtualenv dibuat dari `requirements.txt`; Streamlit AppTest dan SQLite sementara |
 | Berkas uji | `test_keamanan.py`, `test_laporan.py` |
-| Hasil pytest | 22 passed (lihat keluaran uji dan perintah pada Bagian 4) |
+| Hasil pytest | 23 passed (lihat keluaran uji dan perintah pada Bagian 4) |
 | Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
 | URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
 | Bukti tangkapan layar | Tidak disertakan; folder `docs/screenshot/` disiapkan untuk bukti yang akan ditambahkan. URL live dan alur manual belum diverifikasi. |
@@ -36,7 +36,7 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B15 | Periode uji memiliki transaksi aktif dan dibatalkan | Hitung ringkasan nonbatal, lalu buat CSV dari baris laporan | Batal dikecualikan dari KPI aktif; CSV tetap menampilkan baris transaksi untuk audit | Ringkasan nonbatal tidak menghitung batal; CSV memuat tiga transaksi termasuk status/alasan batal | Otomatis lulus — `test_laporan.py::ReportTests::test_summary_excludes_cancelled_but_csv_retains_audit_row` |
 | B16 | Rentang tanggal berada di satu bulan | Bandingkan 1–13 Desember 2026 | Periode pembanding 1–13 November, bukan 18–30 November | Helper memilih tanggal kalender yang sama di bulan sebelumnya | Otomatis lulus — `test_laporan.py::ReportTests::test_calendar_equivalent_periods_and_unavailable_ranges` |
 | B17 | Periode penuh dengan bulan berdurasi berbeda | Bandingkan Desember penuh dengan bulan sebelumnya | Desember penuh dibandingkan dengan November penuh; Januari penuh dengan Desember tahun sebelumnya | Uji mengonfirmasi 1–31 Des → 1–30 Nov dan Januari → Desember tahun sebelumnya | Otomatis lulus — `test_laporan.py::ReportTests::test_calendar_equivalent_periods_and_unavailable_ranges` |
-| B18 | Rentang tidak memiliki tanggal kalender sepadan atau melewati bulan | Pilih 30–31 Oktober, atau 25 November–5 Desember | Pembanding ditandai tidak tersedia; persentase tidak dihitung | Helper mengembalikan `(None, None)` | Otomatis lulus untuk helper; pesan UI perlu uji manual — `test_laporan.py::ReportTests::test_calendar_equivalent_periods_and_unavailable_ranges` |
+| B18 | Pilihan bulan penuh | Pilih Desember 2026 | Periode pembanding adalah November 2026 penuh, termasuk perbedaan jumlah hari | Helper mengembalikan 1–30 November 2026 | Otomatis lulus — `test_laporan.py::ReportTests::test_calendar_equivalent_periods_and_unavailable_ranges` |
 | B19 | Jumlah pembanding nol | Hitung perubahan KPI dengan pembanding 0 | Tidak membagi nol dan tidak menampilkan persentase karangan | Helper mengembalikan `None` | Otomatis lulus — `test_laporan.py::ReportTests::test_zero_baseline_has_no_invented_percentage` |
 | B20 | Database kosong | Seed akun dan transaksi beberapa periode dua kali | Tiga peran dan transaksi simulasi lintas minimal tiga bulan tersedia; seed kedua tidak menggandakan data | Tiga peran, status aktif/batal, ≥3 bulan, dan idempotensi diverifikasi | Otomatis lulus — `test_seed_creates_simulated_accounts_and_periods_idempotently` |
 | B21 | Petugas aktif dan sesi aktif | Kepala menonaktifkan akun; coba autentikasi dan gunakan sesi lama | Login dan sesi aktif akun nonaktif ditolak | Sesi ditolak; akun tidak dapat login saat nonaktif | Otomatis lulus — `test_single_active_session_timeout_and_account_deactivation` |
@@ -45,6 +45,7 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B24 | Terdapat jejak audit | Kepala membuka Laporan dan mengunduh CSV audit | CSV memuat kolom waktu, pengguna, aksi, entitas, ID entitas, dan rincian | Tombol ekspor ditampilkan dan isi CSV helper diuji | Otomatis lulus — `test_audit_csv_includes_all_displayed_audit_fields`, `test_cancellation_redirects_and_report_and_fines_controls_render` |
 | B25 | Kepala membuka detail transaksi yang dapat dibatalkan | Isi alasan dan tekan Batalkan Nota | Pemberitahuan sukses tampil, detail ditutup, dan halaman berubah ke Peminjaman | AppTest memastikan pesan dan rute setelah pembatalan | Otomatis lulus — `test_cancellation_redirects_and_report_and_fines_controls_render` |
 | B26 | Kepala membuka Denda | Cari dengan teks pencarian | Bilah pencarian tampil; kontrol urut nama lama tidak lagi digunakan | AppTest mengetikkan pencarian dan memastikan UI tetap berjalan | Otomatis lulus — `test_cancellation_redirects_and_report_and_fines_controls_render` |
+| B27 | Pengguna membuka Dashboard, Dasbor Keputusan, Transaksi, atau Laporan | Periksa pilihan periode dan bulan awal | Periode berupa satu bulan kalender; bulan berjalan terpilih otomatis dan tahun berpindah saat pergantian bulan | AppTest memastikan selector bulanan tampil pada Transaksi; helper menguji urutan bulan, label, dan panjang bulan | Otomatis lulus — `test_cancellation_redirects_and_report_and_fines_controls_render`, `test_month_picker_defaults_forward_and_uses_full_calendar_months` |
 
 Minimal 15 skenario telah dirumuskan di atas. Hasil uji otomatis tidak
 menggantikan uji manual UI, bukti instalasi anggota kelompok, atau pemeriksaan
@@ -79,7 +80,7 @@ Hasil terakhir di lingkungan pengembangan (Python 3.12.3, Streamlit 1.68.0,
 pandas 3.1.2, pytest 9.2.0):
 
 ```text
-22 passed
+23 passed
 ```
 
 `test_keamanan.py` mencakup autentikasi dan hash sandi, sesi, penonaktifan

@@ -6,6 +6,35 @@ from datetime import date
 import pandas as pd
 
 
+NAMA_BULAN = (
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+)
+
+
+def daftar_bulan(tanggal_mulai, tanggal_selesai):
+    if tanggal_mulai > tanggal_selesai:
+        raise ValueError("Tanggal mulai tidak boleh setelah tanggal selesai.")
+    kode_mulai = tanggal_mulai.year * 12 + tanggal_mulai.month - 1
+    kode_selesai = tanggal_selesai.year * 12 + tanggal_selesai.month - 1
+    return [
+        date(kode // 12, kode % 12 + 1, 1)
+        for kode in range(kode_selesai, kode_mulai - 1, -1)
+    ]
+
+
+def label_bulan(bulan):
+    return f"{NAMA_BULAN[bulan.month - 1]} {bulan.year}"
+
+
+def rentang_bulan(bulan):
+    hari_dalam_bulan = calendar.monthrange(bulan.year, bulan.month)[1]
+    return (
+        date(bulan.year, bulan.month, 1),
+        date(bulan.year, bulan.month, hari_dalam_bulan),
+    )
+
+
 def periode_sebelumnya(tanggal_mulai, tanggal_selesai):
     if tanggal_mulai > tanggal_selesai:
         raise ValueError("Tanggal mulai tidak boleh setelah tanggal selesai.")

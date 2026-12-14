@@ -498,6 +498,13 @@ class AuthenticationTests(unittest.TestCase):
         app.form_submit_button[0].click().run()
 
         self.assertFalse(app.exception)
+        self.assertTrue(
+            any(
+                item.key == f"decision_periode_{date.today():%Y_%m}"
+                for item in app.selectbox
+            )
+        )
+        self.assertFalse(app.date_input)
         self.assertTrue(any(button.key == "nav_keputusan" for button in app.button))
         self.assertTrue(any(button.key == "nav_Laporan" for button in app.button))
         self.assertFalse(any(button.key == "nav_Peminjaman" for button in app.button))
@@ -513,6 +520,12 @@ class AuthenticationTests(unittest.TestCase):
         app.text_input(key="login_password").set_value("SimulasiKepala2026!")
         app.form_submit_button[0].click().run()
 
+        self.assertTrue(
+            any(
+                item.key == f"dashboard_periode_{date.today():%Y_%m}"
+                for item in app.selectbox
+            )
+        )
         app.button(key="nav_Denda").click().run()
         self.assertTrue(any(item.key == "denda_search" for item in app.text_input))
         self.assertFalse(app.selectbox)
@@ -520,11 +533,11 @@ class AuthenticationTests(unittest.TestCase):
         self.assertFalse(app.exception)
 
         app.button(key="nav_Transaksi").click().run()
+        key_periode = f"trx_periode_{date.today():%Y_%m}"
+        self.assertTrue(any(item.key == key_periode for item in app.selectbox))
         self.assertTrue(
             any("Periode transaksi:" in item.value for item in app.caption)
         )
-        app.date_input(key="trx_tanggal_mulai").set_value(date(2000, 1, 1))
-        app.date_input(key="trx_tanggal_selesai").set_value(date(2100, 1, 1)).run()
         id_transaksi_tampil = next(
             int(button.key.removeprefix("tbl_id_"))
             for button in app.button
@@ -548,6 +561,12 @@ class AuthenticationTests(unittest.TestCase):
         )
 
         app.button(key="nav_Laporan").click().run()
+        self.assertTrue(
+            any(
+                item.key == f"laporan_periode_{date.today():%Y_%m}"
+                for item in app.selectbox
+            )
+        )
         self.assertTrue(
             any(
                 item.label == "Unduh CSV Audit"
