@@ -6,7 +6,7 @@
 |---|---|
 | Lingkungan uji otomatis | Python 3.12.3, Streamlit 1.68.0, pandas 3.1.2, pytest 9.2.0; virtualenv dibuat dari `requirements.txt`; Streamlit AppTest dan SQLite sementara |
 | Berkas uji | `test_keamanan.py`, `test_laporan.py` |
-| Hasil pytest | 20 passed (lihat keluaran uji dan perintah pada Bagian 4) |
+| Hasil pytest | 22 passed (lihat keluaran uji dan perintah pada Bagian 4) |
 | Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
 | URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
 | Bukti tangkapan layar | Tidak disertakan; folder `docs/screenshot/` disiapkan untuk bukti yang akan ditambahkan. URL live dan alur manual belum diverifikasi. |
@@ -31,7 +31,7 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B10 | Ada transaksi aktif; akun Pimpinan dibuat | Pimpinan mencoba membatalkan transaksi | Ditolak backend; status dan stok tidak berubah | Pimpinan ditolak, termasuk actor palsu yang mengaku sebagai Kepala | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B11 | Ada buku dan anggota | Pimpinan mencoba `UPDATE buku` melalui fungsi tulis `database.x` | Ditolak sebelum database berubah | `PermissionError`; nilai stok sesudah sama dengan sebelum | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B12 | Transaksi aktif | Kepala membatalkan transaksi dengan alasan kosong | Ditolak dengan alasan wajib; transaksi dan stok tidak berubah | Validasi alasan kosong terjadi sebelum perubahan | Otomatis lulus pada validasi backend — `test_cancellation_reverses_stock_and_is_audited`; UI perlu uji manual |
-| B13 | Transaksi aktif; buku stoknya berkurang saat pinjam | Kepala membatalkan dengan alasan yang diisi | Baris transaksi tetap ada; status `DIBATALKAN`; pembuat, pembatal, waktu, alasan tersimpan; stok dipulihkan | Semua jejak dan jumlah stok diperiksa setelah pembatalan | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
+| B13 | Transaksi aktif; buku stoknya berkurang saat pinjam | Kepala membatalkan dengan alasan yang diisi | Baris transaksi tetap ada; status `DIBATALKAN`; pembuat, pembatal, waktu, alasan tersimpan; stok dipulihkan dan anggota dapat meminjam kembali | Jejak, stok, dan status pinjaman aktif anggota diperiksa setelah pembatalan | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B14 | Transaksi sudah dikembalikan | Kepala membatalkan transaksi selesai | Transaksi batal tersimpan, tetapi stok tidak dipulihkan untuk kedua kali | Stok setelah pembatalan sama dengan stok setelah pengembalian | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B15 | Periode uji memiliki transaksi aktif dan dibatalkan | Hitung ringkasan nonbatal, lalu buat CSV dari baris laporan | Batal dikecualikan dari KPI aktif; CSV tetap menampilkan baris transaksi untuk audit | Ringkasan nonbatal tidak menghitung batal; CSV memuat tiga transaksi termasuk status/alasan batal | Otomatis lulus — `test_laporan.py::ReportTests::test_summary_excludes_cancelled_but_csv_retains_audit_row` |
 | B16 | Rentang tanggal berada di satu bulan | Bandingkan 1–13 Desember 2026 | Periode pembanding 1–13 November, bukan 18–30 November | Helper memilih tanggal kalender yang sama di bulan sebelumnya | Otomatis lulus — `test_laporan.py::ReportTests::test_calendar_equivalent_periods_and_unavailable_ranges` |
@@ -42,6 +42,9 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B21 | Petugas aktif dan sesi aktif | Kepala menonaktifkan akun; coba autentikasi dan gunakan sesi lama | Login dan sesi aktif akun nonaktif ditolak | Sesi ditolak; akun tidak dapat login saat nonaktif | Otomatis lulus — `test_single_active_session_timeout_and_account_deactivation` |
 | B22 | Akun Kepala dan Petugas telah dibuat | Kepala reset sandi Petugas | Sandi lama ditolak; sesi lama dicabut; sandi reset diterima | Reset, pencabutan sesi, dan autentikasi ulang diverifikasi | Otomatis lulus — `test_kepala_can_reset_another_users_password_and_revoke_session` |
 | B23 | Aplikasi aktif di deployment publik | Incognito: login semua peran, buka dasbor, unduh CSV | Tidak ada traceback; alur dan data simulasi bisa diuji publik | Belum terverifikasi; pemeriksaan dari lingkungan ini sebelumnya gagal DNS (`ERR_NAME_NOT_RESOLVED`) | Belum lulus — perlu uji kelompok pada URL live dan lampirkan screenshot |
+| B24 | Terdapat jejak audit | Kepala membuka Laporan dan mengunduh CSV audit | CSV memuat kolom waktu, pengguna, aksi, entitas, ID entitas, dan rincian | Tombol ekspor ditampilkan dan isi CSV helper diuji | Otomatis lulus — `test_audit_csv_includes_all_displayed_audit_fields`, `test_cancellation_redirects_and_report_and_fines_controls_render` |
+| B25 | Kepala membuka detail transaksi yang dapat dibatalkan | Isi alasan dan tekan Batalkan Nota | Pemberitahuan sukses tampil, detail ditutup, dan halaman berubah ke Peminjaman | AppTest memastikan pesan dan rute setelah pembatalan | Otomatis lulus — `test_cancellation_redirects_and_report_and_fines_controls_render` |
+| B26 | Kepala membuka Denda | Cari dengan teks pencarian | Bilah pencarian tampil; kontrol urut nama lama tidak lagi digunakan | AppTest mengetikkan pencarian dan memastikan UI tetap berjalan | Otomatis lulus — `test_cancellation_redirects_and_report_and_fines_controls_render` |
 
 Minimal 15 skenario telah dirumuskan di atas. Hasil uji otomatis tidak
 menggantikan uji manual UI, bukti instalasi anggota kelompok, atau pemeriksaan
@@ -76,14 +79,14 @@ Hasil terakhir di lingkungan pengembangan (Python 3.12.3, Streamlit 1.68.0,
 pandas 3.1.2, pytest 9.2.0):
 
 ```text
-20 passed
+22 passed
 ```
 
 `test_keamanan.py` mencakup autentikasi dan hash sandi, sesi, penonaktifan
 akun, pengelolaan akun, penolakan otorisasi backend, pembatalan/konsistensi
-stok, seed simulasi, migrasi skema, dan tampilan Dasbor Pimpinan melalui
-Streamlit AppTest. `test_laporan.py` memverifikasi pembanding kalender,
-periode tidak setara, baseline nol, rekap nonbatal, dan isi CSV.
+stok dan peminjam, seed simulasi, migrasi skema, serta UI melalui Streamlit
+AppTest. `test_laporan.py` memverifikasi pembanding kalender, periode tidak
+setara, baseline nol, rekap nonbatal, dan ekspor CSV transaksi/audit.
 
 Folder `docs/screenshot/panduan/` dan `docs/screenshot/uji/` disiapkan untuk
 bukti visual. PNG tidak disertakan dalam repository, dan status verifikasi

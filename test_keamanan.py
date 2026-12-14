@@ -206,6 +206,14 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(transaksi["kode_transaksi"], kode)
         self.assertEqual(transaksi["alasan_pembatalan"], "Kesalahan pencatatan")
         self.assertEqual(stok_sesudah_batal, stok_awal)
+        self.assertTrue(db.cek_boleh_pinjam(anggota["id"])[0])
+        self.assertFalse(
+            db.q(
+                "SELECT 1 FROM transaksi "
+                "WHERE id_peminjam=? AND status IN ('DIPINJAM','TERLAMBAT')",
+                (anggota["id"],),
+            )
+        )
         audit = db.daftar_jejak_audit()
         self.assertTrue(
             any(
@@ -495,6 +503,55 @@ class AuthenticationTests(unittest.TestCase):
         self.assertFalse(any(button.key == "nav_Peminjaman" for button in app.button))
         self.assertFalse(any(button.key == "nav_Pengguna" for button in app.button))
         self.assertTrue(any("Dasbor Keputusan Bisnis" in title.value for title in app.title))
+
+    def test_cancellation_redirects_and_report_and_fines_controls_render(self):
+        from seed_simulasi import inisialisasi_data_simulasi
+
+        inisialisasi_data_simulasi()
+        app = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
+        app.text_input(key="login_username").set_value("kepala.demo")
+        app.text_input(key="login_password").set_value("SimulasiKepala2026!")
+        app.form_submit_button[0].click().run()
+
+        app.button(key="nav_Denda").click().run()
+        self.assertTrue(any(item.key == "denda_search" for item in app.text_input))
+        self.assertFalse(any(item.key == "denda_sort_nama" for item in app.selectbox))
+        app.text_input(key="denda_search").set_value("BK").run()
+        self.assertFalse(app.exception)
+
+        app.button(key="nav_Transaksi").click().run()
+        app.date_input(key="trx_tanggal_mulai").set_value(date(2000, 1, 1))
+        app.date_input(key="trx_tanggal_selesai").set_value(date(2100, 1, 1)).run()
+        id_transaksi_tampil = next(
+            int(button.key.removeprefix("tbl_id_"))
+            for button in app.button
+            if button.key.startswith("tbl_id_")
+            and db.q(
+                """SELECT 1 FROM transaksi
+                   WHERE id_transaksi=? AND status IN
+                   ('DIPINJAM','TERLAMBAT','DIKEMBALIKAN')""",
+                (int(button.key.removeprefix("tbl_id_")),),
+            )
+        )
+        app.button(key=f"tbl_id_{id_transaksi_tampil}").click().run()
+        app.text_area(
+            key=f"alasan_batal_{id_transaksi_tampil}"
+        ).set_value("Uji alur pembatalan")
+        app.button(key=f"batal_trx_{id_transaksi_tampil}").click().run()
+        self.assertEqual(app.session_state["halaman"], "Peminjaman")
+        self.assertIsNone(app.session_state["detail_trx"])
+        self.assertTrue(
+            any("berhasil dibatalkan" in item.value for item in app.success)
+        )
+
+        app.button(key="nav_Laporan").click().run()
+        self.assertTrue(
+            any(
+                item.label == "Unduh CSV Audit"
+                for item in app.get("download_button")
+            )
+        )
+        self.assertFalse(app.exception)
 
 
 if __name__ == "__main__":

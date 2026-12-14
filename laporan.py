@@ -79,3 +79,18 @@ def data_csv_transaksi(transaksi):
         for row in transaksi
     ]
     return pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig")
+
+
+def data_csv_audit(jejak):
+    rows = [
+        {
+            "Waktu": row["dibuat_pada"],
+            "Pengguna": row["username"],
+            "Aksi": row["aksi"],
+            "Entitas": row["entitas"],
+            "ID Entitas": row["id_entitas"] or "",
+            "Rincian": row["rincian"] or "",
+        }
+        for row in jejak
+    ]
+    return pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig")

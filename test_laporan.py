@@ -2,6 +2,7 @@ import unittest
 from datetime import date
 
 from laporan import (
+    data_csv_audit,
     data_csv_transaksi,
     perubahan_persen,
     periode_sebelumnya,
@@ -82,6 +83,21 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(csv_export.count("TRX-"), 3)
         self.assertIn("DIBATALKAN", csv_export)
         self.assertIn("Salah pencatatan simulasi", csv_export)
+
+    def test_audit_csv_includes_all_displayed_audit_fields(self):
+        csv_export = data_csv_audit([{
+            "dibuat_pada": "2026-12-06 12:00:00",
+            "username": "kepala.demo",
+            "aksi": "BATALKAN_TRANSAKSI",
+            "entitas": "transaksi",
+            "id_entitas": 12,
+            "rincian": "Kesalahan pencatatan",
+        }]).decode("utf-8-sig")
+
+        self.assertIn("Waktu,Pengguna,Aksi,Entitas,ID Entitas,Rincian", csv_export)
+        self.assertIn("kepala.demo", csv_export)
+        self.assertIn("BATALKAN_TRANSAKSI", csv_export)
+        self.assertIn("Kesalahan pencatatan", csv_export)
 
 
 if __name__ == "__main__":

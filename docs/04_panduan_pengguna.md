@@ -61,9 +61,11 @@ memiliki `perpustakaan.db`, lalu jalankan `python seed_simulasi.py` atau
 - **Buku**, **Anggota**, **Penulis**, **Penerbit**, dan **Kategori** dapat
   digunakan untuk melihat data master. Menu ini tidak memberikan izin ubah
   master kepada Petugas.
-- **Transaksi** menampilkan riwayat; cari dengan kode transaksi, nama/NIM
-  simulasi, kode buku, atau judul. Filter tersedia menurut status dan kategori.
-- **Denda** menampilkan transaksi yang telah dikembalikan dengan denda lunas.
+- **Transaksi** menampilkan riwayat pada tanggal periode terpilih; cari dengan
+  kode transaksi, nama/NIM simulasi, kode buku, atau judul. Filter status dan
+  kategori juga tersedia.
+- **Denda** menampilkan transaksi yang telah dikembalikan dengan denda lunas;
+  gunakan bilah pencarian untuk menemukan nama/NIM, kode transaksi, atau buku.
 
 ### Mencatat peminjaman
 
@@ -107,8 +109,10 @@ Kepala memiliki menu Petugas serta **Laporan** dan **Pengguna**.
 3. Tekan **Batalkan Nota**.
 4. Transaksi tidak dihapus. Status menjadi `DIBATALKAN`; data pembuat,
    pembatal, waktu, dan alasan tersimpan. Jika pinjaman masih aktif, stok
-   dipulihkan.
-5. Buka kembali detail untuk memeriksa pesan pembatalan dan riwayat.
+   dipulihkan dan pinjaman tersebut tidak lagi dihitung sebagai pinjaman aktif
+   anggota.
+5. Setelah berhasil, sistem memberi pemberitahuan dan otomatis kembali ke
+   halaman **Peminjaman**. Transaksi tetap dapat diperiksa melalui riwayat.
 
 Alasan kosong, transaksi yang sudah dibatalkan, atau status yang tidak
 didukung akan ditolak.
@@ -158,7 +162,9 @@ kalender setara, aplikasi menyatakan pembanding tidak tersedia.
 ### Laporan
 
 Menu **Laporan** menyediakan ringkasan status dan tabel transaksi periode
-beserta tombol **Unduh Laporan CSV**. Untuk mengecek angka, jumlahkan
+beserta tombol **Unduh Laporan CSV**. Kepala Perpustakaan juga dapat
+mengunduh tabel **Jejak Audit** melalui tombol **Unduh CSV Audit**. Untuk
+mengecek angka, jumlahkan
 transaksi nonbatal sesuai periode dan bandingkan dengan KPI; baris batal pada
 CSV tetap ditampilkan untuk keterlacakan, bukan sebagai peminjaman aktif.
 

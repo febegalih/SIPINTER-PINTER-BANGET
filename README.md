@@ -49,7 +49,7 @@ Rincian matriks akses ada di
 |---|---|
 | [docs/01_erd_dan_kamus_data.md](docs/01_erd_dan_kamus_data.md) | ERD Mermaid, relasi/FK SQLite aktual, kamus data, aturan bisnis, dan pemeriksaan skema. |
 | [docs/02_rancangan_akses_dan_dasbor.md](docs/02_rancangan_akses_dan_dasbor.md) | Matriks peran, contoh penolakan akses, 4 pertanyaan uji dasbor, KPI, pembanding, dan rekonsiliasi CSV. |
-| [docs/03_hasil_pengujian.md](docs/03_hasil_pengujian.md) | 23 skenario black-box dengan status bukti otomatis/manual dan hasil pytest. |
+| [docs/03_hasil_pengujian.md](docs/03_hasil_pengujian.md) | 26 skenario black-box dengan status bukti otomatis/manual dan hasil pytest. |
 | [docs/04_panduan_pengguna.md](docs/04_panduan_pengguna.md) | Langkah penggunaan per peran dan akun demo. |
 
 Diagram ERD tersedia sebagai Mermaid dan file Draw.io yang dapat diedit pada
@@ -63,12 +63,12 @@ uji yang akan ditambahkan kemudian.
 app.py                 Antarmuka Streamlit, login, navigasi, dan halaman aplikasi
 database.py            Skema SQLite, autentikasi, otorisasi, transaksi, seed master
 master_data.py         Katalog dan identitas anggota simulasi
-laporan.py             Ringkasan KPI, pembanding kalender, dan ekspor CSV
+laporan.py             Ringkasan KPI, pembanding kalender, dan ekspor CSV transaksi/audit
 seed_simulasi.py       Inisialisasi akun demo dan transaksi simulasi
 requirements.txt       Dependency aplikasi untuk deployment/lokal
 requirements-uji.txt   Dependency aplikasi ditambah pytest
 test_keamanan.py       Tes autentikasi, sesi, izin, migrasi skema, seed, dan UI
-test_laporan.py        Tes pembanding kalender, KPI, dan ekspor CSV
+test_laporan.py        Tes pembanding kalender, KPI, dan ekspor CSV transaksi/audit
 docs/                  Empat dokumen UAS, ERD Draw.io, dan folder screenshot kosong
   erd/erd-sipinter.drawio
   screenshot/panduan/   Disiapkan untuk screenshot panduan (PNG tidak disertakan)
@@ -158,7 +158,7 @@ deployment lulus sebelum benar-benar diuji.
 
 ## Status kelengkapan
 
-Uji otomatis terakhir: **20 passed**. Dokumen menandai skenario yang perlu
+Uji otomatis terakhir: **22 passed**. Dokumen menandai skenario yang perlu
 verifikasi manual, screenshot, dan pemeriksaan URL live sebagai belum
 terverifikasi. Kelompok juga perlu mencocokkan catatan evaluasi UTS dengan
 dosen sebelum pengumpulan final.

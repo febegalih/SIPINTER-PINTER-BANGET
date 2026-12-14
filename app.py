@@ -784,6 +784,25 @@ def halaman_dasbor_keputusan():
 def halaman_transaksi():
     st.title("Transaksi")
 
+    hari_ini = date.today()
+    filter_periode = st.columns(2)
+    tanggal_mulai = filter_periode[0].date_input(
+        "Tanggal Mulai",
+        value=hari_ini - timedelta(days=30),
+        key="trx_tanggal_mulai",
+    )
+    tanggal_selesai = filter_periode[1].date_input(
+        "Tanggal Selesai",
+        value=hari_ini,
+        key="trx_tanggal_selesai",
+    )
+    if tanggal_mulai > tanggal_selesai:
+        st.error("Tanggal mulai tidak boleh lebih besar dari tanggal selesai.")
+        return
+    st.caption(
+        f"Periode transaksi: {tgl(tanggal_mulai)} – {tgl(tanggal_selesai)}"
+    )
+
     cari = st.text_input(
         "Cari Transaksi",
         placeholder="Kode transaksi, nama/NIM peminjam, kode/judul buku",
@@ -816,8 +835,9 @@ def halaman_transaksi():
     c7.markdown("**Aksi**")
 
     sql = """SELECT t.*, p.nama AS nama_peminjam, b.kode_buku, b.judul, b.kategori FROM transaksi t 
-             JOIN peminjam p ON p.id_peminjam=t.id_peminjam JOIN buku b ON b.id_buku=t.id_buku WHERE 1=1"""
-    params = []
+             JOIN peminjam p ON p.id_peminjam=t.id_peminjam JOIN buku b ON b.id_buku=t.id_buku
+             WHERE t.tanggal_pinjam BETWEEN ? AND ?"""
+    params = [str(tanggal_mulai), str(tanggal_selesai)]
 
     if cari:
         sql += """ AND (t.kode_transaksi LIKE ? OR p.nama LIKE ? OR p.nim LIKE ?
@@ -1023,23 +1043,26 @@ def halaman_pengembalian():
 # ================= HALAMAN: DENDA =================
 def halaman_denda():
     st.title("Denda")
-    
-    c1, c2, c3 = st.columns([4, 4, 2])
-    c1.markdown("**Nama Peminjam**")
-    c1.selectbox("Urut Nama", ["A-Z", "Z-A"], key="denda_sort_nama", label_visibility="collapsed")
-    c2.markdown("**Status Denda**")
-    c2.markdown("Lunas")
-    c3.markdown("**Total**")
 
-    urutan = "ASC" if st.session_state["denda_sort_nama"] == "A-Z" else "DESC"
-    rows = db.q(
+    cari = st.text_input(
+        "Cari Denda",
+        placeholder="Nama/NIM peminjam, kode transaksi, kode/judul buku",
+        key="denda_search",
+    ).strip()
+    sql = (
         """SELECT t.*, p.nama AS nama_peminjam, b.judul, b.kode_buku
            FROM transaksi t
            JOIN peminjam p ON p.id_peminjam=t.id_peminjam
            JOIN buku b ON b.id_buku=t.id_buku
-           WHERE t.status='DIKEMBALIKAN' AND t.denda_lunas=1 AND t.total_denda>0
-           ORDER BY p.nama """ + urutan + ", t.id_transaksi DESC"
+           WHERE t.status='DIKEMBALIKAN' AND t.denda_lunas=1 AND t.total_denda>0"""
     )
+    params = []
+    if cari:
+        sql += """ AND (p.nama LIKE ? OR p.nim LIKE ? OR t.kode_transaksi LIKE ?
+                  OR b.kode_buku LIKE ? OR b.judul LIKE ?)"""
+        params.extend([f"%{cari}%"] * 5)
+    sql += " ORDER BY p.nama ASC, t.id_transaksi DESC"
+    rows = db.q(sql, params)
     denda_rows = []
     for transaksi in rows:
         hari, total = db.hitung_denda(transaksi)
@@ -2323,17 +2346,24 @@ def halaman_laporan():
         st.subheader("Jejak Audit")
         audit = db.daftar_jejak_audit()
         if audit:
-            st.dataframe(
-                pd.DataFrame([{
-                    "Waktu": row["dibuat_pada"],
-                    "Pengguna": row["username"],
-                    "Aksi": row["aksi"],
-                    "Entitas": row["entitas"],
-                    "ID Entitas": row["id_entitas"] or "",
-                    "Rincian": row["rincian"] or "",
-                } for row in audit]),
-                use_container_width=True,
-                hide_index=True,
+            audit_df = pd.DataFrame([{
+                "Waktu": row["dibuat_pada"],
+                "Pengguna": row["username"],
+                "Aksi": row["aksi"],
+                "Entitas": row["entitas"],
+                "ID Entitas": row["id_entitas"] or "",
+                "Rincian": row["rincian"] or "",
+            } for row in audit])
+            st.dataframe(audit_df, use_container_width=True, hide_index=True)
+            from laporan import data_csv_audit
+
+            st.download_button(
+                "Unduh CSV Audit",
+                data=data_csv_audit(audit),
+                file_name=f"audit_sipinter_{hari_ini}.csv",
+                mime="text/csv",
+                icon=":material/download:",
+                key="audit_csv",
             )
         else:
             st.info("Belum ada jejak audit.")
@@ -2394,7 +2424,13 @@ def tampilkan_detail_transaksi(id_trx):
             except (ValueError, PermissionError, sqlite3.Error) as error:
                 st.error(str(error))
             else:
-                flash(f"Transaksi {t['kode_transaksi']} dibatalkan dan tetap tersimpan.")
+                st.session_state["halaman"] = "Peminjaman"
+                st.session_state["mode_tambah"] = False
+                tutup_detail()
+                flash(
+                    f"Transaksi {t['kode_transaksi']} berhasil dibatalkan. "
+                    "Anda akan otomatis kembali ke halaman Peminjaman."
+                )
                 st.rerun()
     elif t["status"] == "DIBATALKAN":
         st.markdown("---")
