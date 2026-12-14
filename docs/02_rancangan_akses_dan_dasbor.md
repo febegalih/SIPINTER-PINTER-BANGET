@@ -78,6 +78,12 @@ Bukti otomatis       : test_keamanan.py::AuthenticationTests::test_cancellation_
 | Total denda tercatat | Periode | Jumlah `total_denda` pada baris selain `DIBATALKAN`. | `transaksi` |
 | Transaksi terlambat | Kondisi saat ini | Jumlah transaksi berstatus `TERLAMBAT`, tidak bergantung filter periode. | `transaksi` |
 
+Halaman Dasbor Keputusan menampilkan empat kartu pertanyaan **Siapa?**,
+**Apa?**, **Kapan?**, dan **Lalu apa?** untuk menerangkan pembaca, sumber
+angka, perbandingan bulan, serta tindak lanjut. Tiga kartu KPI pertama
+mengikuti bulan terpilih; kartu **Terlambat saat ini** tidak mengikuti filter
+bulan.
+
 Grafik batang menampilkan jumlah status `DIPINJAM`, `TERLAMBAT`, dan
 `DIKEMBALIKAN`; transaksi batal tidak masuk hitungan. Tabel prioritas saat ini
 menampilkan paling banyak 10 transaksi `TERLAMBAT`, diurutkan dari
