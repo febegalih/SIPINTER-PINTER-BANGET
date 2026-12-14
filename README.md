@@ -4,6 +4,8 @@
 
 **Repository:** [febe6ardiastuti-hue/SIPINTER-PINTER-BANGET](https://github.com/febe6ardiastuti-hue/SIPINTER-PINTER-BANGET)
 
+**Versi PDF:** Readme PDF.pdf
+
 SIPINTER adalah aplikasi administrasi perpustakaan untuk katalog buku,
 anggota, peminjaman, pengembalian, denda, dan laporan. Aplikasi membantu
 petugas mencatat sirkulasi dengan konsisten, kepala mengoreksi transaksi
