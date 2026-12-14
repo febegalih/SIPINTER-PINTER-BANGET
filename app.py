@@ -1044,11 +1044,13 @@ def halaman_pengembalian():
 def halaman_denda():
     st.title("Denda")
 
-    cari = st.text_input(
-        "Cari Denda",
-        placeholder="Nama/NIM peminjam, kode transaksi, kode/judul buku",
-        key="denda_search",
-    ).strip()
+    with st.container(border=True):
+        cari = st.text_input(
+            "Cari Denda",
+            placeholder="Nama/NIM peminjam, kode transaksi, kode/judul buku",
+            key="denda_search",
+            icon=":material/search:",
+        ).strip()
     sql = (
         """SELECT t.*, p.nama AS nama_peminjam, b.judul, b.kode_buku
            FROM transaksi t
@@ -1073,7 +1075,10 @@ def halaman_denda():
         denda_rows.append(transaksi)
 
     if not denda_rows:
-        st.success("Tidak ada catatan denda.")
+        if cari:
+            st.info("Tidak ada catatan denda yang cocok dengan pencarian.")
+        else:
+            st.success("Tidak ada catatan denda.")
         return
 
     st.metric("Total Denda Lunas", rp(sum(t["jumlah_denda"] for t in denda_rows)))
