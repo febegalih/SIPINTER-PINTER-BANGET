@@ -515,11 +515,14 @@ class AuthenticationTests(unittest.TestCase):
 
         app.button(key="nav_Denda").click().run()
         self.assertTrue(any(item.key == "denda_search" for item in app.text_input))
-        self.assertFalse(any(item.key == "denda_sort_nama" for item in app.selectbox))
+        self.assertFalse(app.selectbox)
         app.text_input(key="denda_search").set_value("BK").run()
         self.assertFalse(app.exception)
 
         app.button(key="nav_Transaksi").click().run()
+        self.assertTrue(
+            any("Periode transaksi:" in item.value for item in app.caption)
+        )
         app.date_input(key="trx_tanggal_mulai").set_value(date(2000, 1, 1))
         app.date_input(key="trx_tanggal_selesai").set_value(date(2100, 1, 1)).run()
         id_transaksi_tampil = next(
