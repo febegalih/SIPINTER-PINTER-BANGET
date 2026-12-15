@@ -24,9 +24,9 @@ sandi sendiri.
 | Catat peminjaman dan pengembalian | Ya | Ya | Tidak | `database.proses_peminjaman`, `database.proses_pengembalian` | Dicatat oleh pelaksana atau pengawas perpustakaan. |
 | Ubah data master buku/anggota/penulis/penerbit/kategori | Tidak | Ya | Tidak | `database.x`, `tambah_kategori_buku`, `ubah_kategori_buku`; peran dibaca ulang dari database | Perubahan katalog dibatasi pada pengawas. |
 | Batalkan transaksi dengan alasan | Tidak | Ya | Tidak | `database.batalkan_transaksi` | Pembatalan mengubah status dan dapat memulihkan stok. |
-| Kelola akun pengguna | Tidak | Tidak | Ya | `buat_pengguna`, `reset_password_pengguna`, `atur_status_pengguna`, `hapus_pengguna` | Pimpinan/Admin/Owner bertanggung jawab atas akun pengguna. |
+| Kelola akun pengguna | Tidak | Tidak | Ya | `keamanan.buat_pengguna`, `keamanan.reset_password_pengguna`, `keamanan.atur_status_pengguna`, `keamanan.hapus_pengguna` | Pimpinan/Admin/Owner bertanggung jawab atas akun pengguna. |
 | Buka dashboard manajemen (laporan + jejak audit) | Tidak | Tidak | Ya | `halaman_laporan`, `daftar_jejak_audit` | Pimpinan mendapat laporan dan audit baca-saja. |
-| Ganti sandi sendiri | Ya | Ya | Ya | `database.ubah_password` | Setiap pemilik akun menjaga kredensial sendiri. |
+| Ganti sandi sendiri | Ya | Ya | Ya | `keamanan.ubah_password` | Setiap pemilik akun menjaga kredensial sendiri. |
 
 Penolakan di backend tidak bergantung hanya pada menu yang disembunyikan:
 fungsi transaksi memeriksa akun aktif dan perannya dari database saat operasi

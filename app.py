@@ -1,37 +1,18 @@
 """app.py — SIPINTER (Sistem Informasi Peminjaman Interaktif dan Terpadu)."""
 import base64
-import importlib
 import json
 import logging
 import os
 import streamlit as st
 import pandas as pd
 import sqlite3
+import keamanan as sec
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import database as db
-
-_API_AUTENTIKASI_DB = (
-    "jumlah_pengguna",
-    "autentikasi_pengguna",
-    "buat_kepala_awal",
-    "buat_pengguna",
-    "buat_sesi_pengguna",
-    "perbarui_sesi_pengguna",
-    "akhiri_sesi_pengguna",
-    "reset_password_pengguna",
-    "atur_status_pengguna",
-    "daftar_pengguna",
-)
-if any(not hasattr(db, nama) for nama in _API_AUTENTIKASI_DB):
-    db = importlib.reload(db)
-if any(not hasattr(db, nama) for nama in _API_AUTENTIKASI_DB):
-    raise ImportError(
-        f"Modul database yang dimuat tidak menyediakan API autentikasi: {db.__file__}"
-    )
 
 # ================= KONFIG =================
 st.set_page_config(page_title="SIPINTER", layout="wide")
@@ -261,7 +242,7 @@ def _tampilkan_pesan_autentikasi():
 
 
 def _mulai_sesi(pengguna):
-    token = db.buat_sesi_pengguna(pengguna["id"])
+    token = sec.buat_sesi_pengguna(pengguna["id"])
     st.session_state["pengguna_login"] = pengguna
     st.session_state["_session_token"] = token
     st.session_state["halaman"] = _halaman_awal(pengguna.get("role"))
@@ -286,7 +267,7 @@ def halaman_login():
     st.markdown("---")
     _tampilkan_pesan_autentikasi()
 
-    if db.jumlah_pengguna() == 0:
+    if sec.jumlah_pengguna() == 0:
         st.subheader("Buat akun Kepala Perpustakaan pertama")
         st.info(
             "Belum ada akun pada database ini. Buat akun Kepala Perpustakaan pertama untuk "
@@ -299,7 +280,7 @@ def halaman_login():
             )
             password = st.text_input(
                 "Password", type="password", key="setup_password",
-                help=f"Minimal {db.PASSWORD_MIN_LENGTH} karakter.",
+                help=f"Minimal {sec.PASSWORD_MIN_LENGTH} karakter.",
             )
             konfirmasi = st.text_input(
                 "Konfirmasi Password", type="password",
@@ -316,7 +297,7 @@ def halaman_login():
                 ]
                 st.rerun()
             try:
-                pengguna = db.buat_kepala_awal(username, password)
+                pengguna = sec.buat_kepala_awal(username, password)
             except ValueError as error:
                 _pesan_autentikasi(str(error))
                 st.session_state["_clear_sensitive_keys"] = [
@@ -352,7 +333,7 @@ def halaman_login():
         )
         masuk = st.form_submit_button("Masuk", type="primary")
     if masuk:
-        pengguna = db.autentikasi_pengguna(username, password)
+        pengguna = sec.autentikasi_pengguna(username, password)
         if not pengguna:
             _pesan_autentikasi("Username atau password salah.")
             st.session_state["_clear_sensitive_keys"] = ["login_password"]
@@ -489,7 +470,7 @@ def render_sidebar(pengguna):
                     st.error("Konfirmasi password baru tidak cocok.")
                 else:
                     try:
-                        db.ubah_password(pengguna["id"], lama, baru)
+                        sec.ubah_password(pengguna["id"], lama, baru)
                     except ValueError as error:
                         st.error(str(error))
                     else:
@@ -501,7 +482,7 @@ def render_sidebar(pengguna):
             "Keluar", key="logout_button", icon=":material/logout:",
             use_container_width=True,
         ):
-            db.akhiri_sesi_pengguna(st.session_state.get("_session_token"))
+            sec.akhiri_sesi_pengguna(st.session_state.get("_session_token"))
             st.session_state.clear()
             st.rerun()
 
@@ -2124,7 +2105,7 @@ def halaman_pengguna(pengguna):
         )
         password = st.text_input(
             "Password", type="password", key="user_new_password",
-            help=f"Minimal {db.PASSWORD_MIN_LENGTH} karakter.",
+            help=f"Minimal {sec.PASSWORD_MIN_LENGTH} karakter.",
         )
         konfirmasi = st.text_input(
             "Konfirmasi Password", type="password",
@@ -2142,7 +2123,7 @@ def halaman_pengguna(pengguna):
             _pesan_autentikasi("Konfirmasi password tidak cocok.")
         else:
             try:
-                db.buat_pengguna(username, password, role, pengguna)
+                sec.buat_pengguna(username, password, role, pengguna)
             except ValueError as error:
                 _pesan_autentikasi(str(error))
             except sqlite3.IntegrityError:
@@ -2160,7 +2141,7 @@ def halaman_pengguna(pengguna):
     st.caption(
         "Password dan hash password tidak ditampilkan. Akun nonaktif tidak dapat login."
     )
-    akun_terdaftar = db.daftar_pengguna()
+    akun_terdaftar = sec.daftar_pengguna()
     id_reset = st.session_state.get("reset_password_user_id")
     target_reset = next(
         (akun for akun in akun_terdaftar if akun["id"] == id_reset), None
@@ -2173,7 +2154,7 @@ def halaman_pengguna(pengguna):
             password_baru = st.text_input(
                 "Password Baru", type="password",
                 key=f"reset_user_password_{target_reset['id']}",
-                help=f"Minimal {db.PASSWORD_MIN_LENGTH} karakter.",
+                help=f"Minimal {sec.PASSWORD_MIN_LENGTH} karakter.",
             )
             konfirmasi_baru = st.text_input(
                 "Konfirmasi Password Baru", type="password",
@@ -2185,7 +2166,7 @@ def halaman_pengguna(pengguna):
                 _pesan_autentikasi("Konfirmasi password baru tidak cocok.")
             else:
                 try:
-                    db.reset_password_pengguna(
+                    sec.reset_password_pengguna(
                         target_reset["id"], password_baru, pengguna
                     )
                 except (ValueError, PermissionError, sqlite3.Error) as error:
@@ -2226,7 +2207,7 @@ def halaman_pengguna(pengguna):
                     type="primary",
                 ):
                     try:
-                        db.atur_status_pengguna(
+                        sec.atur_status_pengguna(
                             target_status["id"], False, pengguna
                         )
                     except (ValueError, PermissionError, sqlite3.Error) as error:
@@ -2256,7 +2237,7 @@ def halaman_pengguna(pengguna):
                 icon=":material/delete:",
             ):
                 try:
-                    db.hapus_pengguna(konfirmasi_hapus["id"], pengguna)
+                    sec.hapus_pengguna(konfirmasi_hapus["id"], pengguna)
                 except (ValueError, PermissionError, sqlite3.Error) as error:
                     st.error(f"Akun gagal dihapus: {error}")
                 else:
@@ -2304,7 +2285,7 @@ def halaman_pengguna(pengguna):
             "Aktifkan", key=f"aktifkan_pengguna_{akun['id']}"
         ):
             try:
-                db.atur_status_pengguna(akun["id"], True, pengguna)
+                sec.atur_status_pengguna(akun["id"], True, pengguna)
             except (ValueError, PermissionError, sqlite3.Error) as error:
                 st.error(f"Akun gagal diaktifkan: {error}")
             else:
@@ -2566,7 +2547,7 @@ def tampilkan_detail_buku(id_buk):
 
 # ================= ROUTING UTAMA =================
 pengguna_login = st.session_state.get("pengguna_login")
-if pengguna_login and not db.perbarui_sesi_pengguna(
+if pengguna_login and not sec.perbarui_sesi_pengguna(
     pengguna_login["id"], st.session_state.get("_session_token")
 ):
     pesan = st.session_state.get("_auth_notice")

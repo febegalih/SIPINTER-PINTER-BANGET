@@ -63,7 +63,8 @@ uji yang akan ditambahkan kemudian.
 
 ```text
 app.py                 Antarmuka Streamlit, login, navigasi, dan halaman aplikasi
-database.py            Skema SQLite, autentikasi, otorisasi, transaksi, seed master
+database.py            Skema SQLite, transaksi, seed master, dan akses data
+keamanan.py            Hash sandi, autentikasi, sesi, dan pengelolaan akun
 master_data.py         Katalog dan identitas anggota simulasi
 laporan.py             Ringkasan KPI, pembanding kalender, dan ekspor CSV transaksi/audit
 seed_simulasi.py       Inisialisasi akun demo dan transaksi simulasi
