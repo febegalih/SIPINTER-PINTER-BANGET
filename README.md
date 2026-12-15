@@ -2,7 +2,7 @@
 
 **Aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
 
-**Repository:** [febe6ardiastuti-hue/SIPINTER-PINTER-BANGET](https://github.com/febe6ardiastuti-hue/SIPINTER-PINTER-BANGET)
+**Repository:** [febegalih/SIPINTER-PINTER-BANGET](https://github.com/febegalih/SIPINTER-PINTER-BANGET)
 
 **Versi PDF:** https://github.com/febegalih/SIPINTER-PINTER-BANGET/blob/759ac2b600f859f11eb1b0c2054910ce0a726641/Readme%20PDF.pdf
 
@@ -71,10 +71,10 @@ requirements.txt       Dependency aplikasi untuk deployment/lokal
 requirements-uji.txt   Dependency aplikasi ditambah pytest
 test_keamanan.py       Tes autentikasi, sesi, izin, migrasi skema, seed, dan UI
 test_laporan.py        Tes pembanding kalender, KPI, dan ekspor CSV transaksi/audit
-docs/                  Empat dokumen UAS, ERD Draw.io, dan folder screenshot kosong
+docs/                  Empat dokumen UAS, ERD Draw.io, dan bukti screenshot UI
   erd/erd-sipinter.drawio
   screenshot/panduan/   Disiapkan untuk screenshot panduan (PNG tidak disertakan)
-  screenshot/uji/       Disiapkan untuk screenshot pengujian (PNG tidak disertakan)
+  screenshot/uji/       Bukti JPG pengujian antarmuka peran dan alur aplikasi
 assets/                Logo dan stylesheet yang dipakai langsung oleh aplikasi
 .gitignore             Mengecualikan database, rahasia, virtualenv, dan cache lokal
 ```

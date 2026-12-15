@@ -16,7 +16,7 @@ aplikasi mulai. Kredensial berikut hanya untuk data demo:
 | Peran | Username | Sandi simulasi | Tanggung jawab |
 |---|---|---|---|
 | Petugas Operasional | `petugas.demo` | `SimulasiPetugas2026!` | Melihat data kerja; mencatat peminjaman dan pengembalian. |
-| Kepala Perpustakaan | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master dan akun; membatalkan transaksi dengan alasan. |
+| Kepala Perpustakaan | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master dan membatalkan transaksi dengan alasan. |
 | Pimpinan/Admin/Owner | `pimpinan.demo` | `SimulasiPimpinan2026!` | Mengelola akun; membaca Dasbor Keputusan dan Laporan/Jejak Audit/CSV. |
 
 Semua peran dapat mengganti sandi sendiri dari sidebar. Sandi minimum
@@ -165,8 +165,9 @@ Desember 2026.
 ### Laporan
 
 Menu **Laporan** menyediakan pilihan bulan, ringkasan status, dan tabel
-transaksi untuk bulan tersebut beserta tombol **Unduh Laporan CSV**. Kepala Perpustakaan juga dapat
-mengunduh tabel **Jejak Audit** melalui tombol **Unduh CSV Audit**. Untuk
+transaksi untuk bulan tersebut beserta tombol **Unduh Laporan CSV**. Pimpinan
+Admin/Owner juga dapat mengunduh tabel **Jejak Audit** melalui tombol
+**Unduh CSV Audit**. Untuk
 mengecek angka, jumlahkan
 transaksi nonbatal sesuai periode dan bandingkan dengan KPI; baris batal pada
 CSV tetap ditampilkan untuk keterlacakan, bukan sebagai peminjaman aktif.
@@ -180,7 +181,9 @@ atau data pribadi nyata ke screenshot maupun repository publik.
 
 ## 8. Tangkapan layar
 
-Screenshot dapat mendokumentasikan tampilan lokal, tetapi bukan bukti bahwa
-URL live sudah diuji. PNG tidak disertakan; folder `screenshot/panduan/` dan
-`screenshot/uji/` disiapkan untuk bukti visual yang ditambahkan kemudian.
-Gunakan data simulasi dan jangan tampilkan kredensial atau data nyata.
+Screenshot JPG UI dan alur pengujian tersedia pada `screenshot/uji/`.
+`08_dashboard kepala.jpeg` menunjukkan dashboard Kepala tanpa menu Laporan
+atau Pengguna; `09_owner dasbor.jpeg` menunjukkan Dasbor Keputusan Pimpinan
+dengan pilihan bulan dan KPI kondisi saat ini. Screenshot lokal bukan bukti
+bahwa URL live sudah diuji. Gunakan data simulasi dan jangan tampilkan
+kredensial atau data nyata.

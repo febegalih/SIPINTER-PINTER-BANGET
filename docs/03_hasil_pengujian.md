@@ -9,7 +9,7 @@
 | Hasil pytest | 23 passed (lihat keluaran uji dan perintah pada Bagian 4) |
 | Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
 | URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
-| Bukti tangkapan layar | Tidak disertakan; folder `docs/screenshot/` disiapkan untuk bukti yang akan ditambahkan. URL live dan alur manual belum diverifikasi. |
+| Bukti tangkapan layar | Screenshot JPG untuk 15 skenario UI tersedia di `docs/screenshot/uji/`; screenshot peran dan dasbor diperbarui dari UI lokal terkini. URL live dan alur manual belum diverifikasi. |
 
 Tabel berikut adalah matriks skenario black-box SIPINTER, bukan klaim bahwa
 semua alur manual sudah diuji. Kolom hasil dan status membedakan cakupan pytest
@@ -25,7 +25,7 @@ dari verifikasi yang masih perlu dilakukan langsung pada antarmuka/deployment.
 | B04 | Belum ada akun | Buat akun Kepala awal, lalu coba buat Kepala awal kedua | Pembuatan kedua ditolak | Akun pertama dapat dibuat sekali; pembuatan kedua menimbulkan `ValueError` | Otomatis lulus — `test_initial_admin_can_only_be_created_once` |
 | B05 | Akun ada di database sementara | Periksa nilai hash dan login | Sandi tidak tersimpan sebagai teks biasa; login benar diterima dan salah ditolak | Hash berawalan `pbkdf2_sha256$`; sandi benar/salah diverifikasi | Otomatis lulus — `test_password_hash_and_authentication` |
 | B06 | Pengguna sudah login | Ganti sandi memakai sandi lama benar, lalu coba sandi lama dan baru | Sandi lama ditolak; sandi baru diterima; jejak audit tercatat | Perubahan hash, autentikasi, dan audit terverifikasi | Otomatis lulus — `test_password_change_and_audit` |
-| B07 | Tiga akun seed tersedia | Buka aplikasi sebagai Pimpinan | Pimpinan mendapat Dasbor Keputusan baca-saja; KPI periode dibedakan dari empat KPI kondisi saat ini dan dibandingkan terhadap periode terpilih | AppTest memastikan menu operasional/akun tidak muncul serta Peminjaman nonbatal dan Terlambat saat ini tampil | Otomatis lulus — `test_pimpinan_dashboard_is_read_only_and_renders` |
+| B07 | Tiga akun seed tersedia | Buka aplikasi sebagai Pimpinan | Pimpinan mendapat Dasbor Keputusan, Laporan, dan Pengguna; menu operasional/master tidak muncul; KPI periode dibedakan dari kondisi saat ini | AppTest memastikan menu Pimpinan dan KPI tampil | Otomatis lulus — `test_pimpinan_dashboard_is_read_only_and_renders` |
 | B08 | Transaksi baru dibuat | Petugas mencatat peminjaman buku yang tersedia | Status menjadi `DIPINJAM`; stok buku berkurang satu; pembuat tercatat | Fungsi transaksi/stock dipakai oleh skenario pembatalan dan status awal terverifikasi | Otomatis lulus sebagai bagian alur — `test_cancellation_reverses_stock_and_is_audited` |
 | B09 | Ada transaksi aktif | Petugas mencoba membatalkan transaksi dengan alasan | Ditolak backend; status dan stok tidak berubah | Fungsi melempar `PermissionError`; transaksi tetap aktif | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
 | B10 | Ada transaksi aktif; akun Pimpinan dibuat | Pimpinan mencoba membatalkan transaksi | Ditolak backend; status dan stok tidak berubah | Pimpinan ditolak, termasuk actor palsu yang mengaku sebagai Kepala | Otomatis lulus — `test_cancellation_reverses_stock_and_is_audited` |
@@ -89,6 +89,7 @@ stok dan peminjam, seed simulasi, migrasi skema, serta UI melalui Streamlit
 AppTest. `test_laporan.py` memverifikasi pembanding kalender, periode tidak
 setara, baseline nol, rekap nonbatal, dan ekspor CSV transaksi/audit.
 
-Folder `docs/screenshot/panduan/` dan `docs/screenshot/uji/` disiapkan untuk
-bukti visual. PNG tidak disertakan dalam repository, dan status verifikasi
-URL live pada B23 tetap belum lulus.
+Folder `docs/screenshot/uji/` berisi bukti JPG antarmuka, termasuk
+`08_dashboard kepala.jpeg` dan `09_owner dasbor.jpeg` yang diperbarui agar
+sesuai dengan hak akses dan dasbor saat ini. Screenshot lokal bukan pengganti
+verifikasi URL live; status B23 tetap belum lulus.
