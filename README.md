@@ -1,6 +1,6 @@
 # SIPINTER — Sistem Informasi Peminjaman Interaktif dan Terpadu
 
-**Aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
+**Aplikasi live:** [https://sipinter-perpustakaan2.streamlit.app/](https://sipinter-perpustakaan2.streamlit.app/)
 
 **Repository:** [febegalih/SIPINTER-PINTER-BANGET](https://github.com/febegalih/SIPINTER-PINTER-BANGET)
 
@@ -146,7 +146,7 @@ ulang.
 ## URL live
 
 URL yang diberikan kelompok:
-[https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/).
+[https://sipinter-perpustakaan2.streamlit.app/](https://sipinter-perpustakaan2.streamlit.app/).
 Status akses publik, login tiap peran, ekspor CSV, dan alur end-to-end masih
 harus diverifikasi dari jaringan/browser kelompok. Lihat status mutakhir pada
 [docs/03_hasil_pengujian.md](docs/03_hasil_pengujian.md); jangan menyatakan

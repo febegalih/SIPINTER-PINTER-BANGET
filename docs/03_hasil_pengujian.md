@@ -8,7 +8,7 @@
 | Berkas uji | `test_keamanan.py`, `test_laporan.py` |
 | Hasil pytest | 23 passed (lihat keluaran uji dan perintah pada Bagian 4) |
 | Data uji | Master katalog dan identitas anggota sintetis; transaksi uji berada pada database sementara |
-| URL live | `https://sipinter-perpustakaan.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
+| URL live | `https://sipinter-perpustakaan2.streamlit.app/`; belum bisa dinyatakan lulus dari lingkungan ini |
 | Bukti tangkapan layar | Screenshot JPG untuk 15 skenario UI tersedia di `docs/screenshot/uji/`; screenshot peran dan dasbor diperbarui dari UI lokal terkini. URL live dan alur manual belum diverifikasi. |
 
 Tabel berikut adalah matriks skenario black-box SIPINTER, bukan klaim bahwa

@@ -3,7 +3,7 @@
 SIPINTER adalah sistem simulasi administrasi perpustakaan untuk katalog,
 anggota, peminjaman, pengembalian, denda, dan laporan.
 
-**URL aplikasi live:** [https://sipinter-perpustakaan.streamlit.app/](https://sipinter-perpustakaan.streamlit.app/)
+**URL aplikasi live:** [https://sipinter-perpustakaan2.streamlit.app/](https://sipinter-perpustakaan2.streamlit.app/)
 
 Tautan di atas diberikan oleh kelompok. Status akses dan alur end-to-end live
 perlu diperiksa oleh kelompok dari browser publik sebelum pengumpulan.
