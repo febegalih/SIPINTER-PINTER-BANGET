@@ -8,9 +8,9 @@ peran mengikuti kebutuhan kerja Petugas, Kepala Perpustakaan, dan Pimpinan.
 
 | Pola peran UAS | Peran SIPINTER | Tanggung jawab | Akun demo |
 |---|---|---|---|
-| Operasional/Pencatat | Petugas Operasional (`petugas`) | Melihat katalog/anggota dan riwayat; mencatat peminjaman dan pengembalian. | `petugas.demo` |
-| Pengawas/Korektor | Kepala Perpustakaan (`kepala`) | Semua alur operasional; mengubah data master, mengelola akun, dan membatalkan transaksi dengan alasan. | `kepala.demo` |
-| Pengambil Keputusan | Pimpinan (`pimpinan`) | Membaca Dasbor Keputusan dan Laporan/CSV; tidak melakukan operasi bisnis tulis. | `pimpinan.demo` |
+| Operasional/Pencatat | Petugas Operasional (`petugas`) | Melihat dashboard operasional, master, dan riwayat; mencatat peminjaman/pengembalian. | `petugas.demo` |
+| Pengawas/Korektor | Kepala Perpustakaan (`kepala`) | Mengubah data master dan membatalkan transaksi dengan alasan. Tidak mengelola akun atau membuka dashboard manajemen. | `kepala.demo` |
+| Admin/Owner/Pengambil Keputusan | Pimpinan (`pimpinan`) | Mengelola akun pengguna, membuka Dasbor Keputusan dan laporan/jejak audit; tidak mencatat atau mengubah transaksi/master. | `pimpinan.demo` |
 
 Akun lokal baru mendapat sandi simulasi yang dicantumkan di README. Jangan
 gunakan sandi demo sebagai kredensial pribadi. Seluruh akun dapat mengganti
@@ -20,20 +20,20 @@ sandi sendiri.
 
 | Tindakan | Petugas | Kepala | Pimpinan | Pemeriksaan / letak | Alasan bisnis |
 |---|---:|---:|---:|---|---|
-| Lihat data master dan riwayat operasional | Ya | Ya | Tidak | Menu `app.py`; baca melalui query database | Petugas bekerja langsung dengan data operasional; pimpinan menerima ringkasan. |
+| Lihat dashboard operasional, data master, dan riwayat | Ya | Ya | Tidak | Menu `app.py`; baca melalui query database | Petugas dan Kepala bekerja dengan data operasional. |
 | Catat peminjaman dan pengembalian | Ya | Ya | Tidak | `database.proses_peminjaman`, `database.proses_pengembalian` | Dicatat oleh pelaksana atau pengawas perpustakaan. |
 | Ubah data master buku/anggota/penulis/penerbit/kategori | Tidak | Ya | Tidak | `database.x`, `tambah_kategori_buku`, `ubah_kategori_buku`; peran dibaca ulang dari database | Perubahan katalog dibatasi pada pengawas. |
-| Batalkan transaksi dengan alasan | Tidak | Ya | Tidak | `database.batalkan_transaksi` | Pembatalan mengubah status dan dapat memulihkan stok; diperlukan alasan dan jejak. |
-| Kelola akun pengguna | Tidak | Ya | Tidak | `buat_pengguna`, `reset_password_pengguna`, `atur_status_pengguna`, `hapus_pengguna` | Kepala bertanggung jawab atas akun staf. |
-| Baca Dasbor Keputusan dan unduh laporan/CSV | Tidak | Ya | Ya | Menu berbeda per peran; Dasbor Keputusan hanya untuk Pimpinan | Pimpinan mendapat laporan baca-saja; Kepala dapat membaca laporan operasional. |
+| Batalkan transaksi dengan alasan | Tidak | Ya | Tidak | `database.batalkan_transaksi` | Pembatalan mengubah status dan dapat memulihkan stok. |
+| Kelola akun pengguna | Tidak | Tidak | Ya | `buat_pengguna`, `reset_password_pengguna`, `atur_status_pengguna`, `hapus_pengguna` | Pimpinan/Admin/Owner bertanggung jawab atas akun pengguna. |
+| Buka dashboard manajemen (laporan + jejak audit) | Tidak | Tidak | Ya | `halaman_laporan`, `daftar_jejak_audit` | Pimpinan mendapat laporan dan audit baca-saja. |
 | Ganti sandi sendiri | Ya | Ya | Ya | `database.ubah_password` | Setiap pemilik akun menjaga kredensial sendiri. |
 
 Penolakan di backend tidak bergantung hanya pada menu yang disembunyikan:
 fungsi transaksi memeriksa akun aktif dan perannya dari database saat operasi
 dijalankan. Fungsi tulis umum `database.x` juga membatasi tabel dan peran yang
 boleh mengubahnya. Kartu KPI, grafik, dan prioritas diimplementasikan pada
-`app.py`; Pimpinan hanya memperoleh menu baca dan tidak memiliki menu
-operasional.
+`app.py`; Pimpinan/Admin/Owner memperoleh Dasbor Keputusan, Laporan/Jejak Audit,
+dan pengelolaan akun, tetapi tidak memperoleh menu operasional atau master.
 
 ## 3. Skenario uji penolakan akses
 

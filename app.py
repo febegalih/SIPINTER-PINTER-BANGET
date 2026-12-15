@@ -43,10 +43,9 @@ MENU_PER_PERAN = {
     ],
     "kepala": [
         "Dashboard", "Peminjaman", "Pengembalian", "Transaksi", "Denda",
-        "Laporan", "Buku", "Anggota", "Penulis", "Penerbit", "Kategori",
-        "Pengguna",
+        "Buku", "Anggota", "Penulis", "Penerbit", "Kategori",
     ],
-    "pimpinan": ["Dasbor Keputusan", "Laporan"],
+    "pimpinan": ["Dasbor Keputusan", "Laporan", "Pengguna"],
 }
 HALAMAN_AWAL = {
     "petugas": "Dashboard",
@@ -56,7 +55,7 @@ HALAMAN_AWAL = {
 LABEL_PERAN = {
     "petugas": "Petugas Operasional",
     "kepala": "Kepala Perpustakaan",
-    "pimpinan": "Pimpinan",
+    "pimpinan": "Pimpinan (Admin/Owner)",
 }
 
 
@@ -2095,14 +2094,14 @@ def halaman_master_kategori():
 
 
 def halaman_pengguna(pengguna):
-    if pengguna.get("role") != "kepala":
-        st.error("Hanya Kepala Perpustakaan yang dapat mengelola akun pengguna.")
+    if pengguna.get("role") != "pimpinan":
+        st.error("Hanya Pimpinan (Admin/Owner) yang dapat mengelola akun pengguna.")
         return
 
     st.title("Pengelolaan Pengguna")
     _tampilkan_pesan_autentikasi()
     st.caption(
-        "Kepala Perpustakaan mengelola akun; password tidak pernah ditampilkan kembali."
+        "Pimpinan/Admin/Owner mengelola akun; password tidak pernah ditampilkan kembali."
     )
 
     with st.expander("Data Demo"):
@@ -2377,7 +2376,7 @@ def halaman_laporan():
             icon=":material/download:",
         )
 
-    if st.session_state["pengguna_login"].get("role") == "kepala":
+    if st.session_state["pengguna_login"].get("role") == "pimpinan":
         st.subheader("Jejak Audit")
         audit = db.daftar_jejak_audit()
         if audit:

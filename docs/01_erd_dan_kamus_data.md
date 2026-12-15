@@ -240,7 +240,7 @@ jika transaksi yang dibatalkan masih berstatus pinjaman aktif.
 | Transaksi merujuk peminjam dan buku yang ada | FK `transaksi.id_peminjam`, `transaksi.id_buku` | `proses_peminjaman` memeriksa status pinjaman aktif dan stok. |
 | Stok tidak negatif saat meminjam | Tidak ada CHECK stok nonnegatif | `proses_peminjaman` mengurangi stok bersyarat dan membatalkan transaksi DB jika gagal. |
 | Pembatalan menyimpan jejak dan tidak menghapus transaksi | Kolom pembatal nullable; tidak ada operasi delete transaksi | `batalkan_transaksi` hanya mengizinkan Kepala aktif, wajib alasan, mencatat akun/nama/waktu, dan memulihkan stok jika masih dipinjam dalam transaksi DB. |
-| Pimpinan tidak boleh menulis data bisnis | Tidak ada CHECK peran per tabel | Fungsi tulis menolak peran yang tidak berhak; menu Pimpinan hanya Dasbor Keputusan dan Laporan. |
+| Pimpinan dapat mengelola akun tetapi tidak menulis data bisnis/ master | Tidak ada CHECK peran per tabel | Fungsi pengelolaan akun mengizinkan Pimpinan aktif; transaksi dan master tetap dibatasi pada peran operasional/pengawas. |
 | Satu akun memiliki paling banyak satu sesi aktif | PK `sesi_pengguna.id_pengguna` | Login baru mengganti sesi lama; sesi kedaluwarsa atau akun nonaktif ditolak. |
 
 ## Pemeriksaan kesesuaian skema

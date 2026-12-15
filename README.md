@@ -37,8 +37,8 @@ sidebar bila digunakan untuk sesi presentasi.
 | Peran | Pola UAS | Username | Sandi simulasi | Izin utama |
 |---|---|---|---|---|
 | Petugas Operasional | Operasional/Pencatat | `petugas.demo` | `SimulasiPetugas2026!` | Melihat data operasional dan riwayat; mencatat peminjaman/pengembalian. |
-| Kepala Perpustakaan | Pengawas/Korektor | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master dan akun, membaca laporan, membatalkan transaksi dengan alasan, serta melakukan tugas operasional. |
-| Pimpinan | Pengambil Keputusan | `pimpinan.demo` | `SimulasiPimpinan2026!` | Baca-saja pada Dasbor Keputusan dan Laporan/CSV; dapat mengganti sandi sendiri. |
+| Kepala Perpustakaan | Pengawas/Korektor | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master, membatalkan transaksi dengan alasan, serta melakukan tugas operasional. Tidak mengelola akun atau membuka laporan/jejak audit. |
+| Pimpinan (Admin/Owner) | Pengambil Keputusan | `pimpinan.demo` | `SimulasiPimpinan2026!` | Mengelola akun; membaca Dasbor Keputusan, Laporan/Jejak Audit/CSV; dapat mengganti sandi sendiri. |
 
 Hash sandi dibuat dengan PBKDF2-HMAC-SHA256. Operasi backend/database
 memeriksa peran akun aktif; pembatasan tidak hanya mengandalkan menu UI.

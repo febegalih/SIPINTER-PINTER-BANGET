@@ -4,8 +4,8 @@ import database as db
 
 
 AKUN_DEMO = (
-    ("petugas.demo", "SimulasiPetugas2026!", "petugas"),
     ("pimpinan.demo", "SimulasiPimpinan2026!", "pimpinan"),
+    ("petugas.demo", "SimulasiPetugas2026!", "petugas"),
 )
 
 
@@ -13,8 +13,12 @@ def inisialisasi_data_simulasi():
     db.inisialisasi()
     if db.jumlah_pengguna() == 0:
         kepala = db.buat_kepala_awal("kepala.demo", "SimulasiKepala2026!")
+        pimpinan = None
         for username, password, role in AKUN_DEMO:
-            db.buat_pengguna(username, password, role, kepala)
+            actor = pimpinan if role == "petugas" else kepala
+            akun = db.buat_pengguna(username, password, role, actor)
+            if role == "pimpinan":
+                pimpinan = akun
     if db.jumlah_transaksi() == 0:
         db.buat_data_demo()
 

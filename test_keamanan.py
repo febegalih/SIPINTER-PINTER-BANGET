@@ -140,14 +140,14 @@ class AuthenticationTests(unittest.TestCase):
 
     def test_cancellation_reverses_stock_and_is_audited(self):
         admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
-        petugas = db.buat_pengguna(
-            "petugas.testing", "Password Petugas # 2026", "petugas", admin
-        )
-        kepala = db.buat_pengguna(
-            "kepala.testing", "Password Kepala # 2026", "kepala", admin
-        )
         pimpinan = db.buat_pengguna(
             "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", admin
+        )
+        petugas = db.buat_pengguna(
+            "petugas.testing", "Password Petugas # 2026", "petugas", pimpinan
+        )
+        kepala = db.buat_pengguna(
+            "kepala.testing", "Password Kepala # 2026", "kepala", pimpinan
         )
         anggota = None
         for kandidat in db.q("SELECT * FROM peminjam"):
@@ -272,8 +272,11 @@ class AuthenticationTests(unittest.TestCase):
 
     def test_single_active_session_timeout_and_account_deactivation(self):
         admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
+        pimpinan = db.buat_pengguna(
+            "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", admin
+        )
         petugas = db.buat_pengguna(
-            "petugas.testing", "Password Petugas # 2026", "petugas", admin
+            "petugas.testing", "Password Petugas # 2026", "petugas", pimpinan
         )
 
         sesi_lama = db.buat_sesi_pengguna(petugas["id"])
@@ -291,25 +294,28 @@ class AuthenticationTests(unittest.TestCase):
         )
 
         sesi_aktif = db.buat_sesi_pengguna(petugas["id"])
-        self.assertTrue(db.atur_status_pengguna(petugas["id"], False, admin))
+        self.assertTrue(db.atur_status_pengguna(petugas["id"], False, pimpinan))
         self.assertIsNone(
             db.autentikasi_pengguna("petugas.testing", "Password Petugas # 2026")
         )
         self.assertFalse(
             db.perbarui_sesi_pengguna(petugas["id"], sesi_aktif)
         )
-        self.assertTrue(db.atur_status_pengguna(petugas["id"], True, admin))
+        self.assertTrue(db.atur_status_pengguna(petugas["id"], True, pimpinan))
 
     def test_kepala_can_reset_another_users_password_and_revoke_session(self):
         admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
+        pimpinan = db.buat_pengguna(
+            "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", admin
+        )
         petugas = db.buat_pengguna(
-            "petugas.testing", "Password Petugas # 2026", "petugas", admin
+            "petugas.testing", "Password Petugas # 2026", "petugas", pimpinan
         )
         token = db.buat_sesi_pengguna(petugas["id"])
 
         self.assertTrue(
             db.reset_password_pengguna(
-                petugas["id"], "Password Reset # 2026", admin
+                petugas["id"], "Password Reset # 2026", pimpinan
             )
         )
         self.assertFalse(db.perbarui_sesi_pengguna(petugas["id"], token))
@@ -322,8 +328,11 @@ class AuthenticationTests(unittest.TestCase):
 
     def test_kepala_can_delete_user_and_audit_history_is_preserved(self):
         admin = db.buat_kepala_awal("admin.testing", "Password Aman # 2026")
+        pimpinan = db.buat_pengguna(
+            "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", admin
+        )
         petugas = db.buat_pengguna(
-            "petugas.testing", "Password Petugas # 2026", "petugas", admin
+            "petugas.testing", "Password Petugas # 2026", "petugas", pimpinan
         )
         audit_id = db.catat_jejak_audit(
             petugas["id"],
@@ -336,12 +345,14 @@ class AuthenticationTests(unittest.TestCase):
 
         with self.assertRaises(PermissionError):
             db.hapus_pengguna(petugas["id"], petugas)
+        with self.assertRaises(PermissionError):
+            db.hapus_pengguna(petugas["id"], admin)
         with self.assertRaises(ValueError):
-            db.hapus_pengguna(admin["id"], admin)
+            db.hapus_pengguna(pimpinan["id"], pimpinan)
 
         app = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
-        app.text_input(key="login_username").set_value("admin.testing")
-        app.text_input(key="login_password").set_value("Password Aman # 2026")
+        app.text_input(key="login_username").set_value("pimpinan.testing")
+        app.text_input(key="login_password").set_value("Password Pimpinan # 2026")
         app.form_submit_button[0].click().run()
         app.button(key="nav_Pengguna").click().run()
         app.button(key=f"hapus_pengguna_{petugas['id']}").click().run()
@@ -358,8 +369,8 @@ class AuthenticationTests(unittest.TestCase):
             "SELECT * FROM jejak_audit WHERE aksi='HAPUS_PENGGUNA' AND id_entitas=?",
             (petugas["id"],),
         )[0]
-        self.assertEqual(jejak_hapus["id_pengguna"], admin["id"])
-        self.assertEqual(jejak_hapus["username"], admin["username"])
+        self.assertEqual(jejak_hapus["id_pengguna"], pimpinan["id"])
+        self.assertEqual(jejak_hapus["username"], pimpinan["username"])
 
     def test_seed_creates_simulated_accounts_and_periods_idempotently(self):
         from seed_simulasi import inisialisasi_data_simulasi
@@ -437,28 +448,31 @@ class AuthenticationTests(unittest.TestCase):
         self.assertIsNotNone(
             db.autentikasi_pengguna("admin.lama", "Password Lama # 2026")
         )
+        pimpinan = db.buat_pengguna(
+            "pimpinan.testing", "Password Pimpinan # 2026", "pimpinan", dict(akun)
+        )
         kepala = db.buat_pengguna(
-            "kepala.testing", "Password Kepala # 2026", "kepala", dict(akun)
+            "kepala.testing", "Password Kepala # 2026", "kepala", pimpinan
         )
         self.assertEqual(kepala["role"], "kepala")
 
     def test_login_logout_and_sessions_are_isolated(self):
-        admin = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
-        self.assertFalse(admin.exception)
-        self.assertFalse(any(button.key == "nav_dash" for button in admin.button))
-        self.assertTrue(any(item.label == "Username" for item in admin.text_input))
-        admin.text_input(key="login_username").set_value("kepala.demo")
-        admin.text_input(key="login_password").set_value("SimulasiKepala2026!")
-        admin.form_submit_button[0].click().run()
-        self.assertEqual(admin.session_state["pengguna_login"]["role"], "kepala")
+        pimpinan = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
+        self.assertFalse(pimpinan.exception)
+        self.assertFalse(any(button.key == "nav_dash" for button in pimpinan.button))
+        self.assertTrue(any(item.label == "Username" for item in pimpinan.text_input))
+        pimpinan.text_input(key="login_username").set_value("pimpinan.demo")
+        pimpinan.text_input(key="login_password").set_value("SimulasiPimpinan2026!")
+        pimpinan.form_submit_button[0].click().run()
+        self.assertEqual(pimpinan.session_state["pengguna_login"]["role"], "pimpinan")
 
-        admin.button(key="nav_Pengguna").click().run()
-        admin.text_input(key="user_new_username").set_value("petugas.testing")
-        admin.text_input(key="user_new_password").set_value("Password Petugas # 2026")
-        admin.text_input(key="user_new_password_confirmation").set_value(
+        pimpinan.button(key="nav_Pengguna").click().run()
+        pimpinan.text_input(key="user_new_username").set_value("petugas.testing")
+        pimpinan.text_input(key="user_new_password").set_value("Password Petugas # 2026")
+        pimpinan.text_input(key="user_new_password_confirmation").set_value(
             "Password Petugas # 2026"
         )
-        admin.form_submit_button[0].click().run()
+        pimpinan.form_submit_button[0].click().run()
         self.assertEqual(db.jumlah_pengguna(), 4)
 
         petugas = AppTest.from_file(str(APP_PATH), default_timeout=30).run()
@@ -482,9 +496,9 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(petugas.session_state["halaman"], "Dashboard")
         self.assertFalse(any(title.value == "Pengelolaan Pengguna" for title in petugas.title))
 
-        admin.button(key="logout_button").click().run()
-        self.assertIsNone(admin.session_state.get("pengguna_login"))
-        self.assertFalse(any(button.key == "nav_dash" for button in admin.button))
+        pimpinan.button(key="logout_button").click().run()
+        self.assertIsNone(pimpinan.session_state.get("pengguna_login"))
+        self.assertFalse(any(button.key == "nav_dash" for button in pimpinan.button))
         self.assertEqual(petugas.session_state["pengguna_login"]["role"], "petugas")
 
         petugas.button(key="logout_button").click().run()
@@ -508,7 +522,7 @@ class AuthenticationTests(unittest.TestCase):
         self.assertTrue(any(button.key == "nav_keputusan" for button in app.button))
         self.assertTrue(any(button.key == "nav_Laporan" for button in app.button))
         self.assertFalse(any(button.key == "nav_Peminjaman" for button in app.button))
-        self.assertFalse(any(button.key == "nav_Pengguna" for button in app.button))
+        self.assertTrue(any(button.key == "nav_Pengguna" for button in app.button))
         self.assertTrue(any("Dasbor Keputusan Bisnis" in title.value for title in app.title))
         self.assertTrue(
             any(item.label == "Terlambat saat ini" for item in app.metric)
@@ -566,13 +580,11 @@ class AuthenticationTests(unittest.TestCase):
             any("berhasil dibatalkan" in item.value for item in app.success)
         )
 
+        app.button(key="logout_button").click().run()
+        app.text_input(key="login_username").set_value("pimpinan.demo")
+        app.text_input(key="login_password").set_value("SimulasiPimpinan2026!")
+        app.form_submit_button[0].click().run()
         app.button(key="nav_Laporan").click().run()
-        self.assertTrue(
-            any(
-                item.key == f"laporan_periode_{date.today():%Y_%m}"
-                for item in app.selectbox
-            )
-        )
         self.assertTrue(
             any(
                 item.label == "Unduh CSV Audit"

@@ -617,6 +617,20 @@ def _pastikan_pengawas(conn, actor):
     return pelaku
 
 
+def _pastikan_admin_akun(conn, actor):
+    if not isinstance(actor, dict):
+        raise PermissionError("Pengelola akun yang melakukan tindakan tidak diketahui.")
+    pelaku = conn.execute(
+        "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
+        (actor.get("id"),),
+    ).fetchone()
+    if not pelaku or pelaku["role"] != "pimpinan" or not pelaku["aktif"]:
+        raise PermissionError(
+            "Hanya Pimpinan (Admin/Owner) aktif yang dapat mengelola akun."
+        )
+    return pelaku
+
+
 def _pastikan_peran(conn, actor, roles):
     if not isinstance(actor, dict):
         raise PermissionError("Pengguna yang melakukan tindakan tidak diketahui.")
@@ -643,7 +657,24 @@ def _buat_pengguna(username, password, role, kepala_awal=False, actor=None):
         ).fetchone():
             raise ValueError("Akun Kepala awal sudah dibuat. Silakan masuk dengan akun yang ada.")
         if not kepala_awal:
-            pelaku = _pastikan_pengawas(conn, actor)
+            pelaku = conn.execute(
+                "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
+                (actor.get("id"),) if isinstance(actor, dict) else (None,),
+            ).fetchone()
+            sudah_ada_pimpinan = conn.execute(
+                "SELECT 1 FROM pengguna WHERE role='pimpinan' LIMIT 1"
+            ).fetchone()
+            bootstrap_pimpinan = (
+                role == "pimpinan"
+                and not sudah_ada_pimpinan
+                and pelaku
+                and pelaku["role"] == "kepala"
+                and pelaku["aktif"]
+            )
+            if bootstrap_pimpinan:
+                pass
+            else:
+                pelaku = _pastikan_admin_akun(conn, actor)
         cur = conn.execute(
             """INSERT INTO pengguna (username,password_hash,role)
                VALUES (?,?,?)""",
@@ -879,7 +910,7 @@ def reset_password_pengguna(id_pengguna, password_baru, actor):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_pengawas(conn, actor)
+        pelaku = _pastikan_admin_akun(conn, actor)
         target = conn.execute(
             "SELECT id_pengguna,username FROM pengguna WHERE id_pengguna=?", (id_pengguna,)
         ).fetchone()
@@ -897,7 +928,7 @@ def reset_password_pengguna(id_pengguna, password_baru, actor):
             "RESET_PASSWORD",
             "pengguna",
             id_pengguna,
-            f"Password akun {target['username']} direset oleh Kepala Perpustakaan.",
+            f"Password akun {target['username']} direset oleh Pimpinan (Admin/Owner).",
         )
         conn.commit()
         return True
@@ -914,7 +945,7 @@ def atur_status_pengguna(id_pengguna, aktif, actor):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_pengawas(conn, actor)
+        pelaku = _pastikan_admin_akun(conn, actor)
         target = conn.execute(
             "SELECT id_pengguna,username,role,aktif FROM pengguna WHERE id_pengguna=?",
             (id_pengguna,),
@@ -992,7 +1023,7 @@ def hapus_pengguna(id_pengguna, actor=None):
     conn = koneksi()
     try:
         conn.execute("BEGIN IMMEDIATE")
-        pelaku = _pastikan_pengawas(conn, actor)
+        pelaku = _pastikan_admin_akun(conn, actor)
         if pelaku["id"] == id_pengguna:
             raise ValueError("Akun yang sedang digunakan tidak dapat dihapus.")
 

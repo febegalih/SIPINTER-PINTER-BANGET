@@ -17,7 +17,7 @@ aplikasi mulai. Kredensial berikut hanya untuk data demo:
 |---|---|---|---|
 | Petugas Operasional | `petugas.demo` | `SimulasiPetugas2026!` | Melihat data kerja; mencatat peminjaman dan pengembalian. |
 | Kepala Perpustakaan | `kepala.demo` | `SimulasiKepala2026!` | Mengelola master dan akun; membatalkan transaksi dengan alasan. |
-| Pimpinan | `pimpinan.demo` | `SimulasiPimpinan2026!` | Membaca Dasbor Keputusan dan Laporan/CSV. |
+| Pimpinan/Admin/Owner | `pimpinan.demo` | `SimulasiPimpinan2026!` | Mengelola akun; membaca Dasbor Keputusan dan Laporan/Jejak Audit/CSV. |
 
 Semua peran dapat mengganti sandi sendiri dari sidebar. Sandi minimum
 12 karakter dan disimpan sebagai hash. Ganti sandi demo jika aplikasi akan
@@ -28,12 +28,12 @@ dipakai di lingkungan selain data simulasi.
 | Peran | Menu bisnis |
 |---|---|
 | Petugas | Dashboard, Peminjaman, Pengembalian, Transaksi, Denda, Buku, Anggota, Penulis, Penerbit, Kategori |
-| Kepala | Dashboard, Peminjaman, Pengembalian, Transaksi, Denda, Laporan, Buku, Anggota, Penulis, Penerbit, Kategori, Pengguna |
-| Pimpinan | Dasbor Keputusan, Laporan |
+| Kepala | Dashboard, Peminjaman, Pengembalian, Transaksi, Denda, Buku, Anggota, Penulis, Penerbit, Kategori |
+| Pimpinan/Admin/Owner | Dasbor Keputusan, Laporan + Jejak Audit, Pengguna |
 
 Menu ganti sandi dan tombol Keluar tersedia di sidebar setelah login. Petugas
-tidak dapat mengubah data master atau membatalkan transaksi. Pimpinan tidak
-dapat melakukan transaksi maupun mengelola akun. Pembatasan tindakan tulis
+tidak dapat mengubah data master atau membatalkan transaksi. Pimpinan/Admin/Owner
+tidak dapat melakukan transaksi atau mengubah master. Pembatasan tindakan tulis
 juga diperiksa backend, bukan hanya melalui tampilan menu.
 
 ## 3. Masuk, ganti sandi, dan keluar
@@ -92,7 +92,8 @@ transaksi dengan alasan.
 
 ## 5. Kepala Perpustakaan
 
-Kepala memiliki menu Petugas serta **Laporan** dan **Pengguna**.
+Kepala memiliki Dashboard operasional, proses transaksi, Denda, dan master data.
+Kepala tidak memiliki menu Laporan/Jejak Audit maupun pengelolaan akun.
 
 ### Mengelola data master
 
@@ -118,6 +119,12 @@ Kepala memiliki menu Petugas serta **Laporan** dan **Pengguna**.
 Alasan kosong, transaksi yang sudah dibatalkan, atau status yang tidak
 didukung akan ditolak.
 
+## 6. Pimpinan: Dasbor Keputusan dan laporan
+
+Pimpinan/Admin/Owner mendapat dashboard dan laporan baca-saja, serta akses
+pengelolaan akun. Pimpinan tidak mendapat menu peminjaman, pengembalian,
+master, atau pembatalan transaksi.
+
 ### Mengelola akun
 
 1. Buka **Pengguna**.
@@ -127,12 +134,7 @@ didukung akan ditolak.
 4. Akun nonaktif tidak dapat login dan sesi aktifnya dicabut. Jejak audit
    disimpan meski akun dihapus.
 
-Hanya Kepala aktif yang boleh mengelola akun.
-
-## 6. Pimpinan: Dasbor Keputusan dan laporan
-
-Pimpinan mendapat akses baca untuk data bisnis dan tidak mendapat menu
-peminjaman, pengembalian, master, atau pengelolaan akun.
+Hanya Pimpinan/Admin/Owner aktif yang boleh mengelola akun.
 
 ### Membaca Dasbor Keputusan
 
