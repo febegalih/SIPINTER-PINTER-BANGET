@@ -2,9 +2,9 @@
 
 **Aplikasi live:** [https://sipinter-perpustakaan2.streamlit.app/](https://sipinter-perpustakaan2.streamlit.app/)
 
-**Repository:** [febegalih/SIPINTER-PINTER-BANGET](https://github.com/febegalih/SIPINTER-PINTER-BANGET)
+**Repository:** [febegalih/SIPINTER-perpustakaan-kelompok3](https://github.com/febegalih/SIPINTER-perpustakaan-kelompok3)
 
-**Versi PDF:** https://github.com/febegalih/SIPINTER-PINTER-BANGET/blob/759ac2b600f859f11eb1b0c2054910ce0a726641/Readme%20PDF.pdf
+**Versi PDF:** https://github.com/febegalih/SIPINTER-perpustakaan-kelompok3/blob/759ac2b600f859f11eb1b0c2054910ce0a726641/Readme%20PDF.pdf
 
 SIPINTER adalah aplikasi administrasi perpustakaan untuk katalog buku,
 anggota, peminjaman, pengembalian, denda, dan laporan. Aplikasi membantu
