@@ -710,12 +710,14 @@ def halaman_dasbor_keputusan():
     else:
         pembanding = f"{perubahan:+.1f}% dibanding periode setara"
 
-    current = db.q(
-        """SELECT COUNT(*) AS terlambat
-           FROM transaksi
-           WHERE status='TERLAMBAT' AND tanggal_pinjam<=?""",
-        (str(hari_ini),),
-    )[0]["terlambat"]
+    kondisi_saat_ini = db.q(
+        """SELECT
+               COUNT(CASE WHEN status != 'DIBATALKAN' THEN 1 END) AS peminjaman_nonbatal,
+               COUNT(CASE WHEN status='DIKEMBALIKAN' THEN 1 END) AS dikembalikan,
+               COALESCE(SUM(CASE WHEN status != 'DIBATALKAN' THEN total_denda ELSE 0 END), 0) AS total_denda,
+               COUNT(CASE WHEN status='TERLAMBAT' THEN 1 END) AS terlambat
+           FROM transaksi"""
+    )[0]
     st.subheader("Indikator periode terpilih")
     kpi = st.columns(3)
     kpi[0].metric(
@@ -735,12 +737,53 @@ def halaman_dasbor_keputusan():
         help="Jumlah total_denda transaksi aktif dan selesai, tidak termasuk batal.",
     )
     st.subheader("Kondisi saat ini")
-    st.metric(
-        "Terlambat saat ini",
-        current,
-        help="Jumlah transaksi berstatus TERLAMBAT saat ini; tidak mengikuti filter bulan.",
+    from laporan import perubahan_persen
+
+    def pembanding_kondisi_saat_ini(nilai_saat_ini, nilai_periode):
+        if nilai_periode == 0:
+            return "Tidak dapat dibandingkan: periode terpilih bernilai 0."
+        return (
+            f"{perubahan_persen(nilai_saat_ini, nilai_periode):+.1f}% "
+            "dibanding periode terpilih"
+        )
+
+    kondisi = st.columns(4)
+    kondisi[0].metric(
+        "Peminjaman nonbatal",
+        kondisi_saat_ini["peminjaman_nonbatal"],
+        pembanding_kondisi_saat_ini(
+            kondisi_saat_ini["peminjaman_nonbatal"],
+            jumlah_transaksi,
+        ),
+        help="Seluruh transaksi saat ini selain DIBATALKAN.",
     )
-    st.caption("Angka kondisi saat ini tidak berubah saat filter bulan diganti.")
+    kondisi[1].metric(
+        "Peminjaman dikembalikan",
+        kondisi_saat_ini["dikembalikan"],
+        pembanding_kondisi_saat_ini(
+            kondisi_saat_ini["dikembalikan"],
+            rekap["dikembalikan"],
+        ),
+        help="Seluruh transaksi berstatus DIKEMBALIKAN saat ini.",
+    )
+    kondisi[2].metric(
+        "Total denda tercatat",
+        rp(kondisi_saat_ini["total_denda"]),
+        pembanding_kondisi_saat_ini(
+            kondisi_saat_ini["total_denda"],
+            rekap["total_denda"],
+        ),
+        help="Total denda seluruh transaksi nonbatal saat ini.",
+    )
+    kondisi[3].metric(
+        "Terlambat saat ini",
+        kondisi_saat_ini["terlambat"],
+        pembanding_kondisi_saat_ini(
+            kondisi_saat_ini["terlambat"],
+            rekap["terlambat"],
+        ),
+        help="Jumlah transaksi berstatus TERLAMBAT saat ini.",
+    )
 
     st.subheader("Volume transaksi menurut status")
     chart = pd.DataFrame(

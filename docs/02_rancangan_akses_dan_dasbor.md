@@ -78,10 +78,11 @@ Bukti otomatis       : test_keamanan.py::AuthenticationTests::test_cancellation_
 | Total denda tercatat | Periode | Jumlah `total_denda` pada baris selain `DIBATALKAN`. | `transaksi` |
 | Transaksi terlambat | Kondisi saat ini | Jumlah transaksi berstatus `TERLAMBAT`, tidak bergantung filter periode. | `transaksi` |
 
-Tiga kartu KPI periode mengikuti bulan terpilih; kartu **Terlambat saat ini**
-tidak mengikuti filter bulan. Penjelasan empat pertanyaan dasbor tetap
-terdokumentasi pada Bagian 4 sebagai rancangan pengujian, bukan sebagai kartu
-UI pada halaman Pimpinan.
+Tiga kartu KPI periode mengikuti bulan terpilih. Bagian **Kondisi saat ini**
+menampilkan Peminjaman nonbatal, Peminjaman dikembalikan, Total denda tercatat,
+dan Terlambat saat ini, masing-masing dibandingkan dengan nilai KPI periode
+yang sedang dipilih. Jika nilai periode terpilih bernilai nol, persentase tidak
+dihitung dan aplikasi menampilkan keterangan pembanding nol.
 
 Grafik batang menampilkan jumlah status `DIPINJAM`, `TERLAMBAT`, dan
 `DIKEMBALIKAN`; transaksi batal tidak masuk hitungan. Tabel prioritas saat ini

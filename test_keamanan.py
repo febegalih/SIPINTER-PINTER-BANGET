@@ -513,6 +513,9 @@ class AuthenticationTests(unittest.TestCase):
         self.assertTrue(
             any(item.label == "Terlambat saat ini" for item in app.metric)
         )
+        self.assertTrue(
+            any(item.label == "Peminjaman nonbatal" for item in app.metric)
+        )
 
     def test_cancellation_redirects_and_report_and_fines_controls_render(self):
         from seed_simulasi import inisialisasi_data_simulasi

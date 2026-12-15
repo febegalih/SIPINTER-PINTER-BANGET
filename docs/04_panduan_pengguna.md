@@ -144,8 +144,9 @@ peminjaman, pengembalian, master, atau pengelolaan akun.
      `DIBATALKAN`.
    - **Peminjaman dikembalikan**: transaksi berstatus `DIKEMBALIKAN`.
    - **Total denda tercatat**: jumlah denda pada transaksi nonbatal.
-   - **Terlambat saat ini**: kondisi saat ini, tidak berubah saat filter bulan
-     diganti.
+4. Pada bagian **Kondisi saat ini**, baca Peminjaman nonbatal, Peminjaman
+   dikembalikan, Total denda tercatat, dan Terlambat saat ini. Nilai saat ini
+   dibandingkan dengan nilai periode bulan yang terpilih.
 5. Grafik batang membandingkan transaksi `DIPINJAM`, `TERLAMBAT`, dan
    `DIKEMBALIKAN`. Tabel prioritas menampilkan paling banyak 10 transaksi
    terlambat, dimulai dari keterlambatan/denda terbesar.
