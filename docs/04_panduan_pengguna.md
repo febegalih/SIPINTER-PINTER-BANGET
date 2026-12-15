@@ -139,10 +139,7 @@ peminjaman, pengembalian, master, atau pengelolaan akun.
 1. Buka **Dasbor Keputusan**.
 2. Pilih **Periode Bulan**. Awalnya otomatis bulan berjalan, misalnya
    **Desember 2026**, dan pilihan akan mengikuti bulan/tahun berikutnya.
-3. Baca empat kartu keputusan **Siapa?**, **Apa?**, **Kapan?**, dan
-   **Lalu apa?** untuk melihat pembaca/keputusan, sumber KPI, pembanding bulan,
-   dan rekomendasi tindak lanjut.
-4. Baca KPI:
+3. Baca KPI:
    - **Peminjaman nonbatal**: semua transaksi pada periode selain
      `DIBATALKAN`.
    - **Peminjaman dikembalikan**: transaksi berstatus `DIKEMBALIKAN`.

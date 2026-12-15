@@ -510,11 +510,6 @@ class AuthenticationTests(unittest.TestCase):
         self.assertFalse(any(button.key == "nav_Peminjaman" for button in app.button))
         self.assertFalse(any(button.key == "nav_Pengguna" for button in app.button))
         self.assertTrue(any("Dasbor Keputusan Bisnis" in title.value for title in app.title))
-        for pertanyaan in ("Siapa?", "Apa?", "Kapan?", "Lalu apa?"):
-            self.assertTrue(
-                any(pertanyaan in item.value for item in app.markdown),
-                pertanyaan,
-            )
         self.assertTrue(
             any(item.label == "Terlambat saat ini" for item in app.metric)
         )

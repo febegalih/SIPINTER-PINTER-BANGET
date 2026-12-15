@@ -682,7 +682,6 @@ def halaman_dasbor_keputusan():
 
     data = db.laporan_transaksi_periode(mulai, selesai)
     from laporan import (
-        label_bulan,
         perubahan_persen,
         periode_sebelumnya,
         ringkasan_keputusan,
@@ -710,34 +709,6 @@ def halaman_dasbor_keputusan():
         pembanding = "Tidak dapat dibandingkan: periode pembanding bernilai 0."
     else:
         pembanding = f"{perubahan:+.1f}% dibanding periode setara"
-
-    st.subheader("Empat pertanyaan keputusan")
-    pertanyaan = st.columns(4)
-    jawaban = (
-        (
-            "Siapa?",
-            "Pimpinan Perpustakaan menentukan prioritas pengingat dan memantau layanan.",
-        ),
-        (
-            "Apa?",
-            "KPI berasal dari transaksi menurut tanggal pinjam; transaksi batal "
-            "dikecualikan dari jumlah nonbatal dan total denda.",
-        ),
-        (
-            "Kapan?",
-            f"{periode} dibandingkan dengan bulan penuh {label_bulan(pembanding_awal)}.",
-        ),
-        (
-            "Lalu apa?",
-            "Tinjau pinjaman terlambat di bawah, dahulukan keterlambatan dan denda "
-            "terbesar, lalu pantau perubahan status setelah pengembalian.",
-        ),
-    )
-    for kolom, (judul, isi) in zip(pertanyaan, jawaban):
-        with kolom:
-            with st.container(border=True):
-                st.markdown(f"**{judul}**")
-                st.write(isi)
 
     current = db.q(
         """SELECT COUNT(*) AS terlambat
