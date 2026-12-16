@@ -166,7 +166,7 @@ deployment lulus sebelum benar-benar diuji.
 
 ## Status kelengkapan
 
-Uji otomatis terakhir: **22 passed**. Dokumen menandai skenario yang perlu
+Uji otomatis terakhir: **23 passed**. Dokumen menandai skenario yang perlu
 verifikasi manual, screenshot, dan pemeriksaan URL live sebagai belum
 terverifikasi. Kelompok juga perlu mencocokkan catatan evaluasi UTS dengan
 dosen sebelum pengumpulan final.
